@@ -1,6 +1,27 @@
 # DDOS+CC 控制台
 
-## 安装 / 卸载
+## 一键远程安装（推荐）
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
+```
+
+或：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh | bash
+```
+
+可调环境变量：
+
+```bash
+APP_DIR=/root/ddos_cc WEB_PORT=8899 SKIP_POOL=1 \
+  bash <(curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
+```
+
+脚本会自动下载源码包（codeload 失败时改用 raw 逐文件下载）→ 安装依赖 → 部署到 `APP_DIR` → 启动面板与代理池守护 → 校验 `/api/status`。
+
+## 本地安装 / 卸载
 
 ```bash
 tar xzf ddos_cc.tar.gz
@@ -47,7 +68,8 @@ bash /root/ddos_cc/uninstall.sh      # 停止进程并删除安装目录
 | `proxy_pool.py` | 代理池抓取与校验 |
 | `reflectors.txt` | AMP 反射器列表 |
 | `pool_daemon.sh` / `pool_refresh.sh` | 代理池守护与单次刷新 |
-| `install.sh` / `uninstall.sh` | 安装 / 卸载脚本 |
+| `remote-install.sh` | 一键远程安装（curl 拉取后自动部署） |
+| `install.sh` / `uninstall.sh` | 本地安装 / 卸载脚本 |
 
 ## 常用命令
 
