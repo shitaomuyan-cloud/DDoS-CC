@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,50:0b3d5c,100:25d0ff&height=180&section=header&text=DDoS%2BCC%20控制台&fontSize=52&fontColor=eaf3ff&fontAlignY=42&desc=端口扫描%20·%2023%20种攻击向量%20·%20代理池轮询%20·%202D%20动态态势地图&descSize=16&descAlignY=64" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,50:0b3d5c,100:25d0ff&height=120&section=header&text=DDoS%2BCC%20控制台&fontSize=36&fontColor=eaf3ff&fontAlignY=42&desc=端口扫描%20·%2023%20种攻击向量%20·%20代理池轮询%20·%202D%20动态态势地图&descSize=16&descAlignY=64" width="100%"/>
 
 <a href="https://github.com/shitaomuyan-cloud/DDoS-CC/stargazers"><img src="https://img.shields.io/github/stars/shitaomuyan-cloud/DDoS-CC?style=for-the-badge&logo=github&color=25d0ff" alt="stars"></a>
 <a href="https://github.com/shitaomuyan-cloud/DDoS-CC/network/members"><img src="https://img.shields.io/github/forks/shitaomuyan-cloud/DDoS-CC?style=for-the-badge&logo=git&color=2ffb9e" alt="forks"></a>
@@ -69,12 +69,11 @@
 
 ## 🚀 一键安装
 
-<table>
+<table width="100%" style="table-layout:fixed;word-break:break-all">
 <tr>
-<th>🌍 国外服务器 · 官方源</th>
-</tr>
-<tr>
-<td>
+<td width="100%">
+
+**🌍 国外服务器 · 官方源**
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
@@ -83,10 +82,9 @@ bash <(curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/ma
 </td>
 </tr>
 <tr>
-<th>🇨🇳 国内服务器 · 加速渠道</th>
-</tr>
-<tr>
-<td>
+<td width="100%">
+
+**🇨🇳 国内服务器 · 加速渠道**
 
 ```bash
 bash <(curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
@@ -95,10 +93,9 @@ bash <(curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomu
 </td>
 </tr>
 <tr>
-<th>⚡ 备用加速</th>
-</tr>
-<tr>
-<td>
+<td width="100%">
+
+**⚡ 备用加速**
 
 ```bash
 bash <(curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
@@ -221,7 +218,7 @@ curl -s http://127.0.0.1:8899/api/recommend
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:25d0ff,50:0b3d5c,100:0f172a&height=120&section=footer" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:25d0ff,50:0b3d5c,100:0f172a&height=90&section=footer" width="100%"/>
 
 **DDoS+CC 控制台** · MIT License
 
