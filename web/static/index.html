@@ -282,6 +282,8 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
           <div class="ctrl">
             <button class="btn grow" id="btnProxyFetch" onclick="proxyFetch()">抓取代理池</button>
           </div>
+          <div class="prog" id="pfprog"><i id="pffill" style="width:0%"></i></div>
+          <div class="hint" id="pfhint" style="display:none"></div>
         </div>
       </div>
 
@@ -320,6 +322,7 @@ let METHODS = [], SEL = new Set(), TAB = 'REC';
 let SCAN = [], ATK = [], FP = {}, SIG = '';
 let RUN = false, SCANNING = false, PROBED = false;
 let WORLD = null, BASE = null, ORIGIN = null, TARGET = null, PROXYGEO = [];
+let mapAcc = 0;
 let REC_LIST = [], REC_WHY = '', REC_DONE = '';
 let PAGE_SCANNED = false;   // 本次页面会话里是否点过扫描（刷新后为 false）
 let PAGE_TARGET = '';
@@ -566,21 +569,29 @@ async function proxyFetch(){
   const r = await api('/api/proxy_fetch');
   log(JSON.stringify(r));
   clearInterval(PF_TIMER);
+  $('pfprog').classList.add('on'); $('pffill').style.width = '0%';
+  $('pfhint').style.display = 'block'; $('pfhint').textContent = '抓取代理池：0%';
   PF_TIMER = setInterval(async () => {
     try {
       const st = await api('/api/proxy_status');
+      const pct = st && typeof st.percent === 'number' ? st.percent : 0;
+      $('pffill').style.width = pct + '%';
+      $('pfhint').textContent = '抓取代理池：' + pct + '%' + (st && st.progress ? '  ·  ' + st.progress.replace(/^\[pool\]\s*/, '') : '');
+      btn.textContent = '抓取中… ' + pct + '%';
       if (st && st.progress) log(st.log || st.progress);
       if (!st || !st.running){
         clearInterval(PF_TIMER); PF_TIMER = null;
+        $('pffill').style.width = '100%';
+        $('pfhint').textContent = '抓取完成 · 当前代理池 ' + (st && st.proxy_count || '?') + ' 条';
         btn.disabled = false; btn.textContent = '抓取代理池';
-        // 完成：立刻刷新池数量 + 地图代理点
         PROXYGEO = [];
         await refresh();
         await updateMap();
         log('抓取完成，当前代理池 ' + (st && st.proxy_count || '?') + ' 条（已更新显示）');
+        setTimeout(() => { $('pfprog').classList.remove('on'); }, 4000);
       }
     } catch(e){}
-  }, 5000);
+  }, 3000);
 }
 
 /* ---------------- 地图 ---------------- */
@@ -661,7 +672,9 @@ function drawMap(){
   if (RUN && TARGET){
     // 代理池全部点：批量画（无 shadowBlur，性能好）；每个点都有连线，但线只在前 60 个
     ctx.save();
-    for (let i = 0; i < PROXYGEO.length; i++){
+    const step = Math.max(1, Math.floor(PROXYGEO.length / 4000));   // 每帧最多画 4000 个点
+    const off = (mapAcc % step);
+    for (let i = off; i < PROXYGEO.length; i += step){
       const pg = PROXYGEO[i];
       if (pg.lat === undefined) continue;
       const [px, py] = project(pg.lon, pg.lat);
@@ -674,7 +687,9 @@ function drawMap(){
     // 所有代理点都画「曲线」到目标（带流动光点），不再用直线
     ctx.save();
     const [tx0, ty0] = project(TARGET.lon, TARGET.lat);
-    for (let i = 0; i < PROXYGEO.length; i++){
+    const lstep = Math.max(1, Math.floor(PROXYGEO.length / 2500));
+    const loff = mapAcc % lstep;
+    for (let i = loff; i < PROXYGEO.length; i += lstep){
       const pg = PROXYGEO[i];
       if (pg.lat === undefined) continue;
       const [x1, y1] = project(pg.lon, pg.lat);
@@ -708,16 +723,12 @@ function drawMap(){
       }
     }
     ctx.restore();
-    PROXYGEO.slice(0, 12).forEach((pg, i) => {
-      if (pg.lat === undefined) return;
-      const cname = pg.city_cn || pg.city;
-      if (cname) {
-        const [px, py] = project(pg.lon, pg.lat);
-        ctx.font = '8px ui-monospace,monospace'; ctx.fillStyle = 'rgba(255,176,32,.8)';
-        ctx.fillText(cname, px + 5, py + 3);
-      }
-    });
-    if (ORIGIN && ORIGIN.lat !== undefined){ drawAim(ctx, ORIGIN, TARGET, '#ff4d6d', t, true); drawDot(ctx, ORIGIN, '#25d0ff', 3.5, t, '本机'); }
+    // 只显示本机地名和目标地名；代理点不再贴城市名
+    if (ORIGIN && ORIGIN.lat !== undefined){
+      drawAim(ctx, ORIGIN, TARGET, '#ff4d6d', t, true);
+      const oname = (ORIGIN.city_cn || ORIGIN.city) ? ('本机 · ' + (ORIGIN.city_cn || ORIGIN.city)) : '本机';
+      drawDot(ctx, ORIGIN, '#25d0ff', 3.5, t, oname);
+    }
   }
   if (TARGET && TARGET.lat !== undefined){
     drawDot(ctx, TARGET, '#ff4d6d', 4.5, t, TARGET.city_cn || TARGET.city || TARGET.query || '目标');
@@ -788,15 +799,15 @@ renderPorts(); refresh();
 
 /* 地图平滑动画：60fps 重绘，但只在攻击中或需要时 */
 let mapRaf = 0, lastMapT = 0;
-let mapAcc = 0;
 function mapLoop(ts){
-  if (RUN){ mapAcc++; if (mapAcc % 3 === 0) drawMap(); }   // 攻击中 20fps，避免卡顿
+  if (RUN){ mapAcc++; if (mapAcc % 5 === 0) drawMap(); }   // 攻击中 12fps，降低 CPU/GPU 占用
   else if ((ts - lastMapT) > 400){ lastMapT = ts; drawMap(); }
   mapRaf = requestAnimationFrame(mapLoop);
 }
 requestAnimationFrame(mapLoop);
 
-setInterval(refresh, 3000);
+setInterval(() => { if (!RUN) refresh(); }, 3000);
+setInterval(refresh, 8000);   // 攻击中 8s 一次，减少请求干扰
 setInterval(updateMap, 6000);
 updateMap();
 </script>
