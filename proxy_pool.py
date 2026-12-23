@@ -201,7 +201,6 @@ async def main(conc=400):
     random.shuffle(cand)
     print(f"[pool] candidates={len(cand)} from {len(SOURCES)} sources", flush=True)
 
-    conn = aiohttp.TCPConnector(limit=conc, ttl_dns_cache=600)
     tested = cand[:MAX_TEST]
     alive_set = set()
     batch = 1000
@@ -222,21 +221,15 @@ async def main(conc=400):
             with open(POOL_TXT + ".part", "w") as f:
                 f.write("\n".join(sorted(alive_set)))
     alive = sorted(alive_set)
-    if len(alive) < 500:
-        # 本轮验证太少（上游暂时抽风），合并上一轮可用池
+    # 只与本轮验证通过的结果一起写入：旧池里已失效的代理不保留（自动清除）
+    # 但若本轮几乎没验证出结果（上游抽风），保留旧池避免池子被清空
+    if len(alive) < 200:
         try:
             with open(POOL_TXT) as f:
                 prev = [l.strip() for l in f if ADDR_RE.match(l.strip()) and valid_addr(l.strip())]
             alive = sorted(set(alive) | set(prev))
         except Exception:
             pass
-    # 与上一轮池合并：保留上轮仍可用条目，保证池规模不回退
-    try:
-        with open(POOL_TXT) as f:
-            prev = [l.strip() for l in f if ADDR_RE.match(l.strip()) and valid_addr(l.strip())]
-        alive = sorted(set(alive) | set(prev))
-    except Exception:
-        pass
     print(f"[pool] alive={len(alive)} tested={len(tested)} elapsed={int(time.time() - t0)}s", flush=True)
 
     with open(POOL_JSON, "w") as f:

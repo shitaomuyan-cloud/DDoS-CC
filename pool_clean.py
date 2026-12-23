@@ -2,7 +2,6 @@
 """代理池清理：并发验证 proxy_pool.txt，只保留真正可用的代理并写回。"""
 import asyncio
 import os
-import sys
 
 import aiohttp
 
@@ -36,16 +35,28 @@ async def main():
     async with aiohttp.ClientSession(connector=conn, headers={"User-Agent": "Mozilla/5.0"}) as s:
         sem = asyncio.Semaphore(CONC)
 
+        async def _tcp_ok(p):
+            try:
+                host, port = p.rsplit(":", 1)
+                r, w = await asyncio.wait_for(asyncio.open_connection(host, int(port)), 1.5)
+                w.close()
+                return True
+            except Exception:
+                return False
+
         async def one(p):
             async with sem:
-                try:
-                    async with s.get(TEST_URL, proxy=f"http://{p}",
-                                     timeout=aiohttp.ClientTimeout(total=TIMEOUT), ssl=False) as r:
-                        if r.status == 200:
-                            await r.read()
-                            return p
-                except Exception:
-                    pass
+                if not await _tcp_ok(p):
+                    return None
+                for url in (TEST_URL, "http://icanhazip.com", "http://ifconfig.me/ip"):
+                    try:
+                        async with s.get(url, proxy=f"http://{p}",
+                                         timeout=aiohttp.ClientTimeout(total=TIMEOUT), ssl=False) as r:
+                            if r.status == 200:
+                                await r.read()
+                                return p
+                    except Exception:
+                        continue
                 return None
 
         for i in range(0, len(lines), 1000):

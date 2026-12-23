@@ -137,7 +137,7 @@ def local_geo():
         d = json.loads(_get(f"http://ip-api.com/json/{ip}?fields=status,country,city,lat,lon,isp,query", 8))
         if d.get("status") == "success":
             d["local"] = True
-            return d
+            return friendly_geo(d)
     except Exception:
         pass
     return {"local": True, "query": ip}
@@ -148,10 +148,84 @@ def geo_lookup(host):
         d = json.loads(_get(
             f"http://ip-api.com/json/{host}?fields=status,country,countryCode,regionName,city,lat,lon,isp,org,as,query", 8))
         if d.get("status") == "success":
-            return d
+            return friendly_geo(d)
     except Exception:
         pass
     return {}
+
+
+# 常用国家/地区中文名（ip-api 返回英文）
+CN_COUNTRY = {
+    "China": "中国", "Hong Kong": "中国香港", "Taiwan": "中国台湾", "Macao": "中国澳门",
+    "United States": "美国", "Japan": "日本", "South Korea": "韩国", "North Korea": "朝鲜",
+    "Russia": "俄罗斯", "Germany": "德国", "France": "法国", "United Kingdom": "英国",
+    "Netherlands": "荷兰", "Italy": "意大利", "Spain": "西班牙", "Portugal": "葡萄牙",
+    "Sweden": "瑞典", "Norway": "挪威", "Finland": "芬兰", "Denmark": "丹麦",
+    "Poland": "波兰", "Czechia": "捷克", "Austria": "奥地利", "Switzerland": "瑞士",
+    "Belgium": "比利时", "Ireland": "爱尔兰", "Greece": "希腊", "Turkey": "土耳其",
+    "Ukraine": "乌克兰", "Romania": "罗马尼亚", "Hungary": "匈牙利", "Bulgaria": "保加利亚",
+    "Canada": "加拿大", "Mexico": "墨西哥", "Brazil": "巴西", "Argentina": "阿根廷",
+    "Chile": "智利", "Colombia": "哥伦比亚", "Peru": "秘鲁", "Venezuela": "委内瑞拉",
+    "India": "印度", "Indonesia": "印度尼西亚", "Malaysia": "马来西亚", "Singapore": "新加坡",
+    "Thailand": "泰国", "Vietnam": "越南", "Philippines": "菲律宾", "Pakistan": "巴基斯坦",
+    "Bangladesh": "孟加拉国", "Iran": "伊朗", "Iraq": "伊拉克", "Saudi Arabia": "沙特阿拉伯",
+    "Israel": "以色列", "Kazakhstan": "哈萨克斯坦", "Australia": "澳大利亚", "New Zealand": "新西兰",
+    "Egypt": "埃及", "South Africa": "南非", "Nigeria": "尼日利亚", "Morocco": "摩洛哥",
+    "Kenya": "肯尼亚", "Ethiopia": "埃塞俄比亚", "Algeria": "阿尔及利亚", "Tunisia": "突尼斯",
+    "United Arab Emirates": "阿联酋", "Qatar": "卡塔尔", "Kuwait": "科威特", "Jordan": "约旦",
+    "Lebanon": "黎巴嫩", "Syria": "叙利亚", "Afghanistan": "阿富汗", "Nepal": "尼泊尔",
+    "Sri Lanka": "斯里兰卡", "Myanmar": "缅甸", "Cambodia": "柬埔寨", "Laos": "老挝",
+    "Mongolia": "蒙古", "Uzbekistan": "乌兹别克斯坦", "Azerbaijan": "阿塞拜疆",
+    "Georgia": "格鲁吉亚", "Armenia": "亚美尼亚", "Belarus": "白俄罗斯", "Moldova": "摩尔多瓦",
+    "Lithuania": "立陶宛", "Latvia": "拉脱维亚", "Estonia": "爱沙尼亚", "Slovakia": "斯洛伐克",
+    "Slovenia": "斯洛文尼亚", "Croatia": "克罗地亚", "Serbia": "塞尔维亚", "Bosnia and Herzegovina": "波黑",
+    "Albania": "阿尔巴尼亚", "Macedonia": "北马其顿", "Montenegro": "黑山", "Cyprus": "塞浦路斯",
+    "Malta": "马耳他", "Iceland": "冰岛", "Luxembourg": "卢森堡", "Panama": "巴拿马",
+    "Costa Rica": "哥斯达黎加", "Guatemala": "危地马拉", "Ecuador": "厄瓜多尔", "Bolivia": "玻利维亚",
+    "Paraguay": "巴拉圭", "Uruguay": "乌拉圭", "Cuba": "古巴", "Dominican Republic": "多米尼加",
+}
+CN_CITY = {
+    "Beijing": "北京", "Shanghai": "上海", "Guangzhou": "广州", "Shenzhen": "深圳",
+    "Hangzhou": "杭州", "Chengdu": "成都", "Nanjing": "南京", "Wuhan": "武汉",
+    "Xi'an": "西安", "Tianjin": "天津", "Chongqing": "重庆", "Suzhou": "苏州",
+    "Hong Kong": "香港", "Taipei": "台北", "Taichung": "台中", "Kaohsiung": "高雄",
+    "Tokyo": "东京", "Osaka": "大阪", "Seoul": "首尔", "Busan": "釜山",
+    "Singapore": "新加坡", "Bangkok": "曼谷", "Kuala Lumpur": "吉隆坡", "Jakarta": "雅加达",
+    "Manila": "马尼拉", "Hanoi": "河内", "Ho Chi Minh City": "胡志明市", "Mumbai": "孟买",
+    "New Delhi": "新德里", "Hyderabad": "海得拉巴", "Chennai": "金奈", "Kolkata": "加尔各答",
+    "Dubai": "迪拜", "Abu Dhabi": "阿布扎比", "Istanbul": "伊斯坦布尔", "Moscow": "莫斯科",
+    "Saint Petersburg": "圣彼得堡", "Kiev": "基辅", "Warsaw": "华沙", "Prague": "布拉格",
+    "Vienna": "维也纳", "Berlin": "柏林", "Frankfurt am Main": "法兰克福", "Munich": "慕尼黑",
+    "Hamburg": "汉堡", "London": "伦敦", "Manchester": "曼彻斯特", "Dublin": "都柏林",
+    "Paris": "巴黎", "Marseille": "马赛", "Amsterdam": "阿姆斯特丹", "Rotterdam": "鹿特丹",
+    "Brussels": "布鲁塞尔", "Zurich": "苏黎世", "Geneva": "日内瓦", "Madrid": "马德里",
+    "Barcelona": "巴塞罗那", "Lisbon": "里斯本", "Rome": "罗马", "Milan": "米兰",
+    "Athens": "雅典", "Stockholm": "斯德哥尔摩", "Oslo": "奥斯陆", "Helsinki": "赫尔辛基",
+    "Copenhagen": "哥本哈根", "Tallinn": "塔林", "Riga": "里加", "Vilnius": "维尔纽斯",
+    "New York": "纽约", "Los Angeles": "洛杉矶", "Chicago": "芝加哥", "Dallas": "达拉斯",
+    "Houston": "休斯顿", "Miami": "迈阿密", "Atlanta": "亚特兰大", "Seattle": "西雅图",
+    "San Francisco": "旧金山", "San Jose": "圣何塞", "Boston": "波士顿", "Washington": "华盛顿",
+    "Philadelphia": "费城", "Denver": "丹佛", "Phoenix": "凤凰城", "Ashburn": "阿什本",
+    "Toronto": "多伦多", "Vancouver": "温哥华", "Montreal": "蒙特利尔", "Ottawa": "渥太华",
+    "Mexico City": "墨西哥城", "Sao Paulo": "圣保罗", "Rio de Janeiro": "里约热内卢",
+    "Buenos Aires": "布宜诺斯艾利斯", "Santiago": "圣地亚哥", "Bogota": "波哥大",
+    "Lima": "利马", "Sydney": "悉尼", "Melbourne": "墨尔本", "Brisbane": "布里斯班",
+    "Perth": "珀斯", "Auckland": "奥克兰", "Johannesburg": "约翰内斯堡", "Cape Town": "开普敦",
+    "Cairo": "开罗", "Lagos": "拉各斯", "Nairobi": "内罗毕", "Casablanca": "卡萨布兰卡",
+}
+
+
+def friendly_geo(d):
+    """把 ip-api 的英文 country/city 转成中文（找不到就保留原文）"""
+    if not isinstance(d, dict):
+        return d
+    c = d.get("country")
+    if c in CN_COUNTRY:
+        d["country_cn"] = CN_COUNTRY[c]
+    ci = d.get("city")
+    if ci in CN_CITY:
+        d["city_cn"] = CN_CITY[ci]
+    return d
 
 
 def proxy_geo_sample(n=800):
@@ -177,9 +251,9 @@ def proxy_geo_sample(n=800):
         if isinstance(arr, list):
             for d in arr:
                 if d.get("status") == "success":
-                    out.append({"query": d.get("query"), "city": d.get("city"),
-                                "country": d.get("country"), "lat": d.get("lat"),
-                                "lon": d.get("lon")})
+                    out.append(friendly_geo({"query": d.get("query"), "city": d.get("city"),
+                                             "country": d.get("country"), "lat": d.get("lat"),
+                                             "lon": d.get("lon")}))
     STATE["proxygeo"] = {"ts": int(time.time()), "list": out}
     return STATE["proxygeo"]
 

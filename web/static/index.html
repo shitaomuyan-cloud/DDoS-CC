@@ -582,14 +582,18 @@ function buildBase(){
   }
   return off;
 }
-function drawAim(ctx, o, t, color, sec){
+function drawAim(ctx, o, t, color, sec, strong){
   const [x1,y1] = project(o.lon,o.lat), [x2,y2] = project(t.lon,t.lat);
   const L = Math.hypot(x2-x1,y2-y1) || 1;
-  // 控制点在中点法线方向偏移，形成弧线
   const cpx = (x1+x2)/2 - (y2-y1)/L*L*.18, cpy = (y1+y2)/2 + (x2-x1)/L*L*.18;
   ctx.save();
-  ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.shadowColor = color; ctx.shadowBlur = 9;
+  ctx.strokeStyle = color; ctx.lineWidth = strong ? 1.4 : .8;
+  if (strong){ ctx.shadowColor = color; ctx.shadowBlur = 9; }
   ctx.beginPath(); ctx.moveTo(x1,y1); ctx.quadraticCurveTo(cpx,cpy,x2,y2); ctx.stroke();
+  if (!strong){
+    // 弱线只画一条弧，不画箭头/流光，省性能
+    ctx.restore(); return;
+  }
 
   // 箭头：方向取「控制点 → 终点」的切线，确保箭头指向目标 t
   const tx = x2-cpx, ty = y2-cpy, tl = Math.hypot(tx,ty) || 1;
@@ -626,29 +630,44 @@ function drawMap(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   const t = performance.now()/1000;
   if (RUN && TARGET){
-    // 代理池全部点：先画点（不逐个贴标签，避免重叠成一片）
-    PROXYGEO.forEach((pg, i) => {
-      if (pg.lat === undefined) return;
+    // 代理池全部点：批量画（无 shadowBlur，性能好）；每个点都有连线，但线只在前 60 个
+    ctx.save();
+    for (let i = 0; i < PROXYGEO.length; i++){
+      const pg = PROXYGEO[i];
+      if (pg.lat === undefined) continue;
       const [px, py] = project(pg.lon, pg.lat);
       const tw = .55 + .45 * Math.sin(t * 2.4 + i * .6);
-      ctx.beginPath(); ctx.arc(px, py, 2.2, 0, 7);
-      ctx.fillStyle = `rgba(255,176,32,${.35 + .45 * tw})`;
-      ctx.shadowColor = '#ffb020'; ctx.shadowBlur = 6; ctx.fill(); ctx.shadowBlur = 0;
-    });
-    // 再画前 12 条连线 + 城市名（保证画面不噪）
+      ctx.beginPath(); ctx.arc(px, py, 2, 0, 7);
+      ctx.fillStyle = `rgba(255,176,32,${.35 + .5 * tw})`;
+      ctx.fill();
+    }
+    ctx.restore();
+    // 所有代理点都连线到目标：前 12 条亮色带箭头，其余细暗线，保证每个点都有线
+    ctx.save();
+    for (let i = 0; i < PROXYGEO.length; i++){
+      const pg = PROXYGEO[i];
+      if (pg.lat === undefined) continue;
+      if (i < 12) drawAim(ctx, pg, TARGET, 'rgba(255,176,32,.35)', t + i * .13, true);
+      else {
+        const [x1,y1] = project(pg.lon, pg.lat), [x2,y2] = project(TARGET.lon, TARGET.lat);
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+        ctx.strokeStyle = 'rgba(255,176,32,.075)'; ctx.lineWidth = .5; ctx.stroke();
+      }
+    }
+    ctx.restore();
     PROXYGEO.slice(0, 12).forEach((pg, i) => {
       if (pg.lat === undefined) return;
-      drawAim(ctx, pg, TARGET, 'rgba(255,176,32,.32)', t + i * .13);
-      if (pg.city) {
+      const cname = pg.city_cn || pg.city;
+      if (cname) {
         const [px, py] = project(pg.lon, pg.lat);
-        ctx.font = '8px ui-monospace,monospace'; ctx.fillStyle = 'rgba(255,176,32,.75)';
-        ctx.fillText(pg.city, px + 5, py + 3);
+        ctx.font = '8px ui-monospace,monospace'; ctx.fillStyle = 'rgba(255,176,32,.8)';
+        ctx.fillText(cname, px + 5, py + 3);
       }
     });
-    if (ORIGIN && ORIGIN.lat !== undefined){ drawAim(ctx, ORIGIN, TARGET, '#ff4d6d', t); drawDot(ctx, ORIGIN, '#25d0ff', 3.5, t, '本机'); }
+    if (ORIGIN && ORIGIN.lat !== undefined){ drawAim(ctx, ORIGIN, TARGET, '#ff4d6d', t, true); drawDot(ctx, ORIGIN, '#25d0ff', 3.5, t, '本机'); }
   }
   if (TARGET && TARGET.lat !== undefined){
-    drawDot(ctx, TARGET, '#ff4d6d', 4.5, t, TARGET.city || TARGET.query || '目标');
+    drawDot(ctx, TARGET, '#ff4d6d', 4.5, t, TARGET.city_cn || TARGET.city || TARGET.query || '目标');
     const [tx,ty] = project(TARGET.lon,TARGET.lat), r = 14 + 4*Math.sin(t*2);
     ctx.save(); ctx.strokeStyle = 'rgba(255,77,109,.8)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(tx,ty,r,0,7); ctx.stroke();
@@ -668,7 +687,9 @@ async function updateMap(){
     if (!PROXYGEO.length){ const pg = await api('/api/proxygeo'); if (pg && pg.list) PROXYGEO = pg.list; }
     if (host){
       const g = await api('/api/geo?host=' + encodeURIComponent(host));
-      if (g && g.lat !== undefined){ TARGET = g; $('geoCity').textContent = [g.city, g.country].filter(Boolean).join(' · ') || '—'; }
+      if (g && g.lat !== undefined){ TARGET = g;
+        $('geoCity').textContent = [g.city_cn || g.city, g.country_cn || g.country].filter(Boolean).join(' · ') || '—';
+      }
       const v = await api('/api/vital?host=' + encodeURIComponent(host));
       $('vitalTxt').textContent = v.alive ? '● 存活' : (v.alive === false ? '● 无响应' : '—');
       $('vitalTxt').style.color = v.alive ? 'var(--green)' : (v.alive === false ? 'var(--red)' : '');
@@ -697,8 +718,10 @@ renderPorts(); refresh();
 
 /* 地图平滑动画：60fps 重绘，但只在攻击中或需要时 */
 let mapRaf = 0, lastMapT = 0;
+let mapAcc = 0;
 function mapLoop(ts){
-  if (RUN || (ts - lastMapT) > 250){ lastMapT = ts; drawMap(); }
+  if (RUN){ mapAcc++; if (mapAcc % 3 === 0) drawMap(); }   // 攻击中 20fps，避免卡顿
+  else if ((ts - lastMapT) > 400){ lastMapT = ts; drawMap(); }
   mapRaf = requestAnimationFrame(mapLoop);
 }
 requestAnimationFrame(mapLoop);
