@@ -126,7 +126,8 @@ label{display:block;font-size:10px;letter-spacing:1.7px;color:var(--dim2);margin
 .mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:7px}
 .m{padding:9px 6px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:var(--dim);
   font:600 11px var(--mono);text-align:center;cursor:pointer;user-select:none;transition:.15s;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:center;
+  min-height:36px;box-sizing:border-box}
 .m:hover{border-color:var(--line2);color:var(--text);transform:translateY(-1px)}
 .m.on{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(47,251,158,.1);box-shadow:0 0 16px rgba(47,251,158,.14)}
 .mtools,.ptools{display:flex;align-items:center;gap:7px;margin-top:10px}
@@ -144,9 +145,9 @@ label{display:block;font-size:10px;letter-spacing:1.7px;color:var(--dim2);margin
 .check.on{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(47,251,158,.08)}
 .check.on i{background:var(--green);border-color:var(--green)}
 .m{position:relative}
-.m .px{position:absolute;right:5px;top:4px;font-style:normal;font-size:8px;font-weight:700;line-height:12px;
-  color:#0b1a12;background:var(--green);border-radius:3px;width:12px;height:12px;
-  display:inline-flex;align-items:center;justify-content:center;opacity:.95}
+.m .px{position:absolute;right:5px;top:50%;transform:translateY(-50%);font-style:normal;font-size:8px;
+  font-weight:700;line-height:1;color:#0b1a12;background:var(--green);border-radius:3px;
+  width:13px;height:13px;display:flex;align-items:center;justify-content:center;opacity:.95}
 .m{padding-right:20px}
 .pxn{margin-top:2px;font-size:9.5px;color:var(--dim2);line-height:1.5}
 .mdesc{margin-top:11px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.02);border:1px dashed var(--line);
@@ -545,7 +546,7 @@ async function refresh(){
       }
     }
     if (PROBED) renderProbes(s.probe || {});
-    if (s.recommend && s.recommend.methods && s.recommend.methods.length){
+    if (PAGE_SCANNED && s.recommend && s.recommend.methods && s.recommend.methods.length){
       const sig = s.recommend.methods.join(',');
       if (sig !== REC_DONE){ REC_DONE = sig; renderRecommend(s.recommend); }
     }
@@ -691,6 +692,7 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => switchTab(t.dat
 initBg(); requestAnimationFrame(drawBg);
 loadMethods(); loadWorld(); setRun(false);
 SCAN = []; ATK = []; FP = {}; SIG = ''; PAGE_SCANNED = false; PAGE_TARGET = '';
+REC_LIST = []; REC_WHY = ''; REC_DONE = '';
 renderPorts(); refresh();
 
 /* 地图平滑动画：60fps 重绘，但只在攻击中或需要时 */
