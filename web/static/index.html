@@ -86,6 +86,7 @@ body::before{
 .hd .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 9px var(--cyan);flex:0 0 auto}
 .hd h2{margin:0;font-size:10.5px;font-weight:700;letter-spacing:2.2px;color:var(--dim);text-transform:uppercase}
 .hd .meta{margin-left:auto;font:10.5px var(--mono);color:var(--dim2)}
+.hd .check{margin-left:0}
 .bd{padding:2px 16px 16px}
 
 /* 表单 */
@@ -129,20 +130,18 @@ label{display:block;font-size:10px;letter-spacing:1.7px;color:var(--dim2);margin
 .m:hover{border-color:var(--line2);color:var(--text);transform:translateY(-1px)}
 .m.on{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(47,251,158,.1);box-shadow:0 0 16px rgba(47,251,158,.14)}
 .mtools,.ptools{display:flex;align-items:center;gap:7px;margin-top:10px}
-.check{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;letter-spacing:.4px;
-  padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.03);
+.check{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;letter-spacing:.4px;
+  padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.03);
   color:var(--dim);cursor:pointer;transition:.15s;user-select:none}
-.check:hover{border-color:var(--line2);color:var(--cyan)}
-.check i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line2);display:inline-block;
+.check.sm{margin-left:8px}
+.check i{width:11px;height:11px;border-radius:3px;border:1px solid var(--line2);display:inline-block;
   position:relative;transition:.15s;flex:0 0 auto}
+.check i::after{display:none}
+.check.on i::after{content:"";display:block;position:absolute;left:3px;top:0.5px;width:5px;height:2.5px;
+  border-left:1.6px solid #04140c;border-bottom:1.6px solid #04140c;transform:rotate(-45deg)}
+.check:hover{border-color:var(--line2);color:var(--cyan)}
 .check.on{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(47,251,158,.08)}
 .check.on i{background:var(--green);border-color:var(--green)}
-.check.on i::after{content:"";position:absolute;left:3px;top:0.5px;width:5px;height:2.5px;
-  border-left:1.6px solid #04140c;border-bottom:1.6px solid #04140c;transform:rotate(-45deg)}
-.mode-switch{font-size:10.5px;font-weight:600;letter-spacing:.4px;padding:6px 11px;border-radius:8px;
-  border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim);cursor:pointer;user-select:none;transition:.15s}
-.mode-switch:hover{border-color:var(--line2);color:var(--cyan)}
-.mode-switch.single{color:var(--amber);border-color:rgba(255,176,32,.4)}
 .m{position:relative}
 .m .px{position:absolute;right:4px;top:3px;font-style:normal;font-size:8px;font-weight:700;line-height:1;
   color:#0b1a12;background:var(--green);border-radius:3px;padding:1px 3px;opacity:.9}
@@ -230,7 +229,10 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
       </div>
 
       <div class="card">
-        <div class="hd"><span class="dot"></span><h2>攻击方式</h2><span class="meta" id="mCount">未选</span></div>
+        <div class="hd"><span class="dot"></span><h2>攻击方式</h2>
+          <span class="meta" id="mCount">未选</span>
+          <span class="check" id="chkAllMethods" onclick="toggleAllMethods()" title="全选本页"><i></i>全选</span>
+        </div>
         <div class="bd">
           <div class="tabs" id="tabs">
             <div class="tab on" data-tab="REC"><span class="star">✦</span>推荐</div>
@@ -239,21 +241,17 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
             <div class="tab" data-tab="CC">CC 攻击</div>
           </div>
           <div class="mlist" id="mlist"></div>
-          <div class="mtools">
-            <span class="check" id="chkAllMethods" onclick="toggleAllMethods()"><i></i>全选</span>
-            <span class="mode-switch" id="modeSwitch" onclick="toggleMode()">多选</span>
-          </div>
           <div class="mdesc" id="mdesc"></div>
         </div>
       </div>
 
       <div class="card">
-        <div class="hd"><span class="dot"></span><h2>开放端口</h2><span class="meta" id="portCount">0 个</span></div>
+        <div class="hd"><span class="dot"></span><h2>开放端口</h2>
+          <span class="meta" id="portCount">0 个</span>
+          <span class="check" id="chkAllPorts" onclick="toggleAllPorts()" title="全选端口"><i></i>全选</span>
+        </div>
         <div class="bd">
           <div class="ports" id="portsBox"><div class="empty">尚未扫描</div></div>
-          <div class="ptools">
-            <span class="check" id="chkAllPorts" onclick="toggleAllPorts()"><i></i>全选</span>
-          </div>
           <div class="hint">点击端口加入 / 移出攻击 · <b>青点</b> = 已识别真实服务</div>
         </div>
       </div>
@@ -316,7 +314,6 @@ let SCAN = [], ATK = [], FP = {}, SIG = '';
 let RUN = false, SCANNING = false, PROBED = false;
 let WORLD = null, BASE = null, ORIGIN = null, TARGET = null, PROXYGEO = [];
 let REC_LIST = [], REC_WHY = '', REC_DONE = '';
-let MULTI = true;      // true=多选 false=单选
 
 /* ---------------- 2D 动态背景 ---------------- */
 const bg = $('bg2d'), bctx = bg.getContext('2d');
@@ -404,24 +401,9 @@ function switchTab(tab){
   renderMethods();
 }
 function toggleMethod(id){
-  if (MULTI){
-    SEL.has(id) ? SEL.delete(id) : SEL.add(id);
-  } else {
-    if (SEL.has(id)) SEL.clear();
-    else { SEL.clear(); SEL.add(id); }
-  }
+  SEL.has(id) ? SEL.delete(id) : SEL.add(id);
   renderMethods();
   post('/api/methods', {methods:[...SEL]});
-}
-function toggleMode(){
-  MULTI = !MULTI;
-  $('modeSwitch').textContent = MULTI ? '多选' : '单选';
-  $('modeSwitch').className = 'mode-switch' + (MULTI ? '' : ' single');
-  if (!MULTI && SEL.size > 1){
-    SEL = new Set([[...SEL][0]]);
-    renderMethods();
-    post('/api/methods', {methods:[...SEL]});
-  }
 }
 function renderRecommend(rec){
   if (!rec || !rec.methods || !rec.methods.length){ REC_LIST = []; REC_WHY = ''; return; }
