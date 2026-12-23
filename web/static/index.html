@@ -24,6 +24,8 @@ body{
     var(--bg);
   -webkit-font-smoothing:antialiased;
 }
+/* 2D 动态背景 */
+#bg2d{position:fixed;inset:0;z-index:0;pointer-events:none;width:100%;height:100%;opacity:.85}
 body::before{
   content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
   background-image:
@@ -61,7 +63,7 @@ body::before{
   position:relative;border:1px solid var(--line);border-radius:16px;
   background:linear-gradient(180deg, rgba(13,19,29,.88), rgba(7,11,17,.9));
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  overflow:hidden;transition:border-color .25s, box-shadow .25s;
+  overflow:hidden;transition:border-color .25s, box-shadow .25s, transform .25s;
 }
 .card:hover{border-color:var(--line-2);box-shadow:0 0 34px rgba(37,208,255,.07)}
 .card::before{content:"";position:absolute;left:14px;right:14px;top:0;height:1px;
@@ -104,9 +106,6 @@ label{display:block;font-size:10px;letter-spacing:1.6px;color:var(--dim-2);margi
 .tab:hover{color:var(--text)}
 .tab.on{background:rgba(37,208,255,.13);color:var(--cyan);font-weight:700;box-shadow:inset 0 0 0 1px rgba(37,208,255,.22)}
 .tab .star{color:var(--green);margin-right:3px}
-.rec-note{margin-top:9px;padding:8px 10px;border-radius:10px;background:rgba(47,251,158,.05);border:1px solid rgba(47,251,158,.22);
-  font-size:10px;line-height:1.55;color:var(--dim)}
-.rec-note b{color:var(--green);font-weight:600}
 .mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
 .m{padding:8px 6px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--dim);
   font:600 11px var(--mono);text-align:center;cursor:pointer;user-select:none;transition:.15s;
@@ -117,6 +116,9 @@ label{display:block;font-size:10px;letter-spacing:1.6px;color:var(--dim-2);margi
   font-size:10.5px;line-height:1.6;color:var(--dim);min-height:34px}
 .mdesc:empty{display:none}
 .mdesc b{color:var(--text);font-weight:600}
+.rec-note{margin-top:9px;padding:8px 10px;border-radius:10px;background:rgba(47,251,158,.05);border:1px solid rgba(47,251,158,.22);
+  font-size:10px;line-height:1.55;color:var(--dim)}
+.rec-note b{color:var(--green);font-weight:600}
 
 /* 端口 */
 .ports{display:flex;flex-wrap:wrap;gap:6px;max-height:186px;overflow:auto}
@@ -159,6 +161,7 @@ pre{margin:0;padding:11px 12px;border-radius:11px;border:1px solid var(--line);b
 </style>
 </head>
 <body>
+<canvas id="bg2d"></canvas>
 <div class="wrap">
   <div class="top">
     <div class="logo">D+C</div>
@@ -262,13 +265,77 @@ const post = (u, b) => fetch(u, {method:'POST', headers:{'Content-Type':'applica
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 const CW = 640, CH = 320, REC = ['httpflood','cch','syn'];
-let REC_LIST = [];          // 服务器按端口算出的推荐方式
-let REC_WHY = '';
 let METHODS = [], SEL = new Set(), TAB = 'REC';
 let SCAN = [], ATK = [], FP = {}, SIG = '';
 let RUN = false, SCANNING = false, PROBED = false;
 let WORLD = null, BASE = null, ORIGIN = null, TARGET = null, PROXYGEO = [];
+let REC_LIST = [], REC_WHY = '', REC_DONE = '';
 
+/* ---------------- 2D 动态背景 ---------------- */
+const bg = $('bg2d'), bctx = bg.getContext('2d');
+let BW = 0, BH = 0, DPR = 1, dots = [], beams = [], bgT = 0;
+function initBg(){
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  BW = innerWidth; BH = innerHeight;
+  bg.width = BW * DPR; bg.height = BH * DPR;
+  bg.style.width = BW + 'px'; bg.style.height = BH + 'px';
+  const n = Math.min(90, Math.max(40, Math.round(BW * BH / 26000)));
+  dots = Array.from({length:n}, () => ({
+    x: Math.random()*BW, y: Math.random()*BH,
+    vx: (Math.random()-.5)*.28, vy: (Math.random()-.5)*.28,
+    r: Math.random()*1.4 + .6,
+    hue: Math.random() < .25 ? 250 : 192,
+    ph: Math.random()*6.28
+  }));
+  beams = Array.from({length:5}, () => ({
+    x: Math.random()*BW, y: Math.random()*BH,
+    vy: .35 + Math.random()*.7, len: 60 + Math.random()*120,
+    a: .05 + Math.random()*.12
+  }));
+}
+function drawBg(){
+  if (!BW){ initBg(); }
+  bgT += 1/60;
+  bctx.setTransform(DPR,0,0,DPR,0,0);
+  bctx.clearRect(0,0,BW,BH);
+  // 连接线
+  for (let i=0;i<dots.length;i++){
+    const a = dots[i];
+    for (let j=i+1;j<dots.length;j++){
+      const b = dots[j];
+      const dx = a.x-b.x, dy = a.y-b.y, d = dx*dx+dy*dy;
+      if (d < 15000){
+        const al = (1 - d/15000) * .16;
+        bctx.strokeStyle = `rgba(37,208,255,${al})`;
+        bctx.lineWidth = .6;
+        bctx.beginPath(); bctx.moveTo(a.x,a.y); bctx.lineTo(b.x,b.y); bctx.stroke();
+      }
+    }
+  }
+  // 光点
+  for (const d of dots){
+    d.x += d.vx; d.y += d.vy;
+    if (d.x < -10) d.x = BW+10; if (d.x > BW+10) d.x = -10;
+    if (d.y < -10) d.y = BH+10; if (d.y > BH+10) d.y = -10;
+    const tw = .55 + .45*Math.sin(bgT*2 + d.ph);
+    bctx.beginPath(); bctx.arc(d.x, d.y, d.r, 0, 7);
+    bctx.fillStyle = `hsla(${d.hue},100%,66%,${.35*tw})`; bctx.fill();
+  }
+  // 竖向光柱
+  for (const b of beams){
+    b.y -= b.vy;
+    if (b.y + b.len < 0){ b.y = BH + Math.random()*80; b.x = Math.random()*BW; }
+    const g = bctx.createLinearGradient(0, b.y, 0, b.y + b.len);
+    g.addColorStop(0, 'rgba(37,208,255,0)');
+    g.addColorStop(.5, `rgba(37,208,255,${b.a})`);
+    g.addColorStop(1, 'rgba(37,208,255,0)');
+    bctx.fillStyle = g; bctx.fillRect(b.x, b.y, 1, b.len);
+  }
+  requestAnimationFrame(drawBg);
+}
+addEventListener('resize', () => { BW = 0; });
+
+/* ---------------- 方法 ---------------- */
 async function loadMethods(){ METHODS = await api('/api/methods'); renderMethods(); }
 function renderMethods(){
   const recIds = REC_LIST.length ? REC_LIST : REC;
@@ -284,14 +351,6 @@ function renderMethods(){
   else if (TAB === 'REC' && REC_WHY) $('mdesc').innerHTML = `<div class="rec-note"><b>自动识别推荐</b> · ${esc(REC_WHY)}</div>`;
   else $('mdesc').innerHTML = '';
 }
-let REC_DONE = '';
-function renderRecommend(rec){
-  if (!rec || !rec.methods || !rec.methods.length){ REC_LIST = []; REC_WHY = ''; return; }
-  REC_LIST = rec.methods.slice();
-  REC_WHY = rec.reason || '';
-  window.__rec = rec;
-  if (TAB === 'REC') renderMethods();
-}
 function switchTab(tab){
   TAB = tab;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
@@ -302,7 +361,13 @@ function toggleMethod(id){
   renderMethods();
   post('/api/methods', {methods:[...SEL]});
 }
+function renderRecommend(rec){
+  if (!rec || !rec.methods || !rec.methods.length){ REC_LIST = []; REC_WHY = ''; return; }
+  REC_LIST = rec.methods.slice(); REC_WHY = rec.reason || '';
+  if (TAB === 'REC') renderMethods();
+}
 
+/* ---------------- 端口 ---------------- */
 function renderPorts(){
   $('portCount').textContent = SCAN.length + ' 个';
   $('atkPorts').textContent = ATK.length ? ATK.join(', ') : '—';
@@ -318,6 +383,7 @@ function togglePort(p){
   post('/api/ports', {ports:ATK.join(',')});
 }
 
+/* ---------------- 扫描 ---------------- */
 async function scan(){
   const host = $('inHost').value.trim();
   if (!host) return log('请输入目标 IP 或域名');
@@ -357,6 +423,7 @@ async function waitScan(){
   setTimeout(() => $('prog').classList.remove('on'), 900);
 }
 
+/* ---------------- 启停 ---------------- */
 async function start(){
   const host = $('inHost').value.trim();
   if (!host) return log('请输入目标');
@@ -371,6 +438,7 @@ async function start(){
 async function stop(){ log(JSON.stringify(await api('/api/stop'))); refresh(); }
 async function probe(){ log('probing…'); await api('/api/probe'); PROBED = true; refresh(); }
 
+/* ---------------- 状态 ---------------- */
 function setRun(run){
   RUN = !!run;
   $('led').className = 'led' + (run ? ' run' : '');
@@ -413,6 +481,7 @@ async function refresh(){
 }
 function log(t){ $('msg').textContent = typeof t === 'string' ? t : JSON.stringify(t); }
 
+/* ---------------- 地图 ---------------- */
 function project(lon, lat){ return [(lon + 180) / 360 * CW, (90 - lat) / 180 * CH]; }
 async function loadWorld(){
   try{ WORLD = await (await fetch('/static/world.json')).json(); BASE = null; drawMap(); }catch(e){}
@@ -516,8 +585,10 @@ async function updateMap(){
   }catch(e){}
 }
 
+/* ---------------- 启动 ---------------- */
 $('inHost').addEventListener('input', () => { $('termHost').textContent = $('inHost').value.trim() || '—'; });
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => switchTab(t.dataset.tab));
+initBg(); requestAnimationFrame(drawBg);
 loadMethods(); loadWorld(); setRun(false);
 refresh(); updateMap();
 setInterval(refresh, 3000);
