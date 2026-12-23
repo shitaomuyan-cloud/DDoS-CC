@@ -144,9 +144,10 @@ label{display:block;font-size:10px;letter-spacing:1.7px;color:var(--dim2);margin
 .check.on{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(47,251,158,.08)}
 .check.on i{background:var(--green);border-color:var(--green)}
 .m{position:relative}
-.m .px{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-style:normal;font-size:8px;
-  font-weight:700;line-height:1;color:#0b1a12;background:var(--green);border-radius:3px;
-  width:12px;height:12px;display:flex;align-items:center;justify-content:center;opacity:.95}
+.m .px{position:absolute;right:5px;top:4px;font-style:normal;font-size:8px;font-weight:700;line-height:12px;
+  color:#0b1a12;background:var(--green);border-radius:3px;width:12px;height:12px;
+  display:inline-flex;align-items:center;justify-content:center;opacity:.95}
+.m{padding-right:20px}
 .pxn{margin-top:2px;font-size:9.5px;color:var(--dim2);line-height:1.5}
 .mdesc{margin-top:11px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.02);border:1px dashed var(--line);
   font-size:10.5px;line-height:1.6;color:var(--dim);min-height:36px}
@@ -283,7 +284,7 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
       <div class="card">
         <div class="hd"><span class="dot"></span><h2>目标态势</h2><span class="meta" id="geoMeta">—</span></div>
         <div class="bd">
-          <canvas id="mapcv"></canvas>
+          <div id="mapwrap"><canvas id="mapcv" title="双击全屏"></canvas></div>
           <div class="kv"><span>状态</span><b id="vitalTxt">—</b></div>
           <div class="kv"><span>延迟</span><b id="vitalLat">—</b></div>
           <div class="kv"><span>位置</span><b id="geoCity">—</b></div>
@@ -624,10 +625,24 @@ function drawMap(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   const t = performance.now()/1000;
   if (RUN && TARGET){
-    PROXYGEO.forEach((pg,i) => {
+    // 代理池全部点：先画点（不逐个贴标签，避免重叠成一片）
+    PROXYGEO.forEach((pg, i) => {
       if (pg.lat === undefined) return;
-      drawAim(ctx, pg, TARGET, 'rgba(255,176,32,.4)', t + i*.13);
-      drawDot(ctx, pg, '#ffb020', 2.5, t + i*.2, pg.city || '');
+      const [px, py] = project(pg.lon, pg.lat);
+      const tw = .55 + .45 * Math.sin(t * 2.4 + i * .6);
+      ctx.beginPath(); ctx.arc(px, py, 2.2, 0, 7);
+      ctx.fillStyle = `rgba(255,176,32,${.35 + .45 * tw})`;
+      ctx.shadowColor = '#ffb020'; ctx.shadowBlur = 6; ctx.fill(); ctx.shadowBlur = 0;
+    });
+    // 再画前 12 条连线 + 城市名（保证画面不噪）
+    PROXYGEO.slice(0, 12).forEach((pg, i) => {
+      if (pg.lat === undefined) return;
+      drawAim(ctx, pg, TARGET, 'rgba(255,176,32,.32)', t + i * .13);
+      if (pg.city) {
+        const [px, py] = project(pg.lon, pg.lat);
+        ctx.font = '8px ui-monospace,monospace'; ctx.fillStyle = 'rgba(255,176,32,.75)';
+        ctx.fillText(pg.city, px + 5, py + 3);
+      }
     });
     if (ORIGIN && ORIGIN.lat !== undefined){ drawAim(ctx, ORIGIN, TARGET, '#ff4d6d', t); drawDot(ctx, ORIGIN, '#25d0ff', 3.5, t, '本机'); }
   }
@@ -663,6 +678,11 @@ async function updateMap(){
 }
 
 /* ---------------- 启动 ---------------- */
+$('mapcv').addEventListener('dblclick', () => {
+  const el = $('mapwrap');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (el.requestFullscreen) el.requestFullscreen();
+});
 $('inHost').addEventListener('input', () => {
   PAGE_TARGET = $('inHost').value.trim();
   $('termHost').textContent = PAGE_TARGET || '—';

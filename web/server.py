@@ -154,7 +154,8 @@ def geo_lookup(host):
     return {}
 
 
-def proxy_geo_sample(n=12):
+def proxy_geo_sample(n=800):
+    """从代理池抽样地理信息（默认 400 个，尽量覆盖整池），缓存 10 分钟。"""
     cache = STATE.get("proxygeo") or {}
     if cache.get("list") and time.time() - cache.get("ts", 0) < 600:
         return cache
@@ -166,14 +167,19 @@ def proxy_geo_sample(n=12):
     if not pool:
         return {"ts": int(time.time()), "list": []}
     import random
-    ips = list({random.choice(pool).split(":")[0] for _ in range(min(n * 2, len(pool)))})
-    try:
-        arr = json.loads(_get("http://ip-api.com/batch", 10,
-                              data=[ip for ip in ips[:n]][:100]))
-        out = [{"query": d.get("query"), "city": d.get("city"), "country": d.get("country"),
-                "lat": d.get("lat"), "lon": d.get("lon")} for d in arr if d.get("status") == "success"]
-    except Exception:
-        out = []
+    ips = list({p.split(":")[0] for p in random.sample(pool, min(len(pool), n * 3))})[:n]
+    out = []
+    for i in range(0, len(ips), 100):
+        try:
+            arr = json.loads(_get("http://ip-api.com/batch", 15, data=ips[i:i + 100]))
+        except Exception:
+            continue
+        if isinstance(arr, list):
+            for d in arr:
+                if d.get("status") == "success":
+                    out.append({"query": d.get("query"), "city": d.get("city"),
+                                "country": d.get("country"), "lat": d.get("lat"),
+                                "lon": d.get("lon")})
     STATE["proxygeo"] = {"ts": int(time.time()), "list": out}
     return STATE["proxygeo"]
 
@@ -286,7 +292,6 @@ def start_attack():
         if not ports:
             return {"ok": False, "msg": "scan ports first"}
         env = dict(os.environ)
-        env.setdefault("ATK_CONC", "512")
         with open(os.path.join(ROOT, "attacks.log"), "a") as log:
             subprocess.Popen(["python3", os.path.join(ROOT, "attack_runner.py"),
                               STATE["target"], "0", ",".join(map(str, ports)),
