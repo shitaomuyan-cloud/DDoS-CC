@@ -404,6 +404,14 @@ def stop_attack():
     return {"ok": True, "msg": "attack stopped"}
 
 
+def _tail(path, n=5):
+    try:
+        lines = open(path).read().splitlines()
+        return "\n".join(lines[-n:])
+    except Exception:
+        return ""
+
+
 def proxy_count():
     try:
         with open(os.path.join(ROOT, "proxy_pool.txt")) as f:
@@ -515,6 +523,18 @@ def start_pool_clean():
     threading.Thread(target=_job, daemon=True).start()
 
 
+def start_proxy_fetch():
+    """手动抓取代理池：拉全部源 → 逐条真实可用性验证 → 只把可用的写进池。"""
+    def _job():
+        try:
+            subprocess.run(["python3", os.path.join(ROOT, "proxy_pool.py"), "600"],
+                           cwd=ROOT, stdout=open(os.path.join(ROOT, "proxy_fetch.log"), "a"),
+                           stderr=subprocess.STDOUT, timeout=1800)
+        except Exception:
+            pass
+    threading.Thread(target=_job, daemon=True).start()
+
+
 # ---------------- 状态快照 ----------------
 def snapshot():
     live = _attack_alive()
@@ -597,6 +617,11 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/proxy_clean":
             start_pool_clean()
             return self._json({"ok": True, "msg": "已开始清理代理池（后台）", "proxy_count": proxy_count()})
+        if p == "/api/proxy_fetch":
+            start_proxy_fetch()
+            return self._json({"ok": True, "msg": "已开始抓取代理池（后台验证，只保留可用）", "proxy_count": proxy_count()})
+        if p == "/api/proxy_status":
+            return self._json({"proxy_count": proxy_count(), "log": _tail(os.path.join(ROOT, "proxy_fetch.log"), 3)})
         if p == "/api/recommend":
             if not STATE.get("recommend"):
                 refresh_recommend()

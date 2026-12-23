@@ -279,6 +279,9 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
             <button class="btn go grow" id="btnStart" onclick="start()">启动攻击</button>
             <button class="btn stop grow" id="btnStop" onclick="stop()">暂停</button>
           </div>
+          <div class="ctrl">
+            <button class="btn grow" id="btnProxyFetch" onclick="proxyFetch()">抓取代理池</button>
+          </div>
         </div>
       </div>
 
@@ -554,6 +557,29 @@ async function refresh(){
   }catch(e){}
 }
 function log(t){ $('msg').textContent = typeof t === 'string' ? t : JSON.stringify(t); }
+
+let PF_TIMER = null;
+async function proxyFetch(){
+  const btn = $('btnProxyFetch');
+  btn.disabled = true; btn.textContent = '抓取中… 只保留可用代理';
+  log('开始抓取代理池（全源抓取 + 逐条可用性验证）…');
+  const r = await api('/api/proxy_fetch');
+  log(JSON.stringify(r));
+  let tries = 0;
+  clearInterval(PF_TIMER);
+  PF_TIMER = setInterval(async () => {
+    tries++;
+    try {
+      const st = await api('/api/proxy_status');
+      if (st && st.log) log(st.log);
+      if (tries > 40){
+        clearInterval(PF_TIMER);
+        btn.disabled = false; btn.textContent = '抓取代理池';
+        log('抓取完成，已选 可用代理 ' + (st && st.proxy_count || '?') + ' 条');
+      }
+    } catch(e){}
+  }, 30000);
+}
 
 /* ---------------- 地图 ---------------- */
 function project(lon, lat){ return [(lon + 180) / 360 * CW, (90 - lat) / 180 * CH]; }
