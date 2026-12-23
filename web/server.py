@@ -30,51 +30,51 @@ STATE = {
 LOCK = threading.Lock()
 
 METHODS = [
-    {"id": "syn", "cn": "SYN 洪泛", "name": "SYN Flood", "short": "SYN", "layer": "L4", "cat": "ddos",
+    {"id": "syn", "proxy": False, "proxy_note": "L4 原始包，靠 hping3 伪造源 IP，不需要代理池", "cn": "SYN 洪泛", "name": "SYN Flood", "short": "SYN", "layer": "L4", "cat": "ddos",
      "desc": "伪造源 IP 的 TCP SYN 洪泛，耗尽 SYN 队列，适合任意开放 TCP 端口。"},
-    {"id": "udp", "cn": "UDP 洪泛", "name": "UDP Flood", "short": "UDP", "layer": "L4", "cat": "ddos",
+    {"id": "udp", "proxy": False, "proxy_note": "L4 原始包，直接 UDP 洪泛，不需要代理池", "cn": "UDP 洪泛", "name": "UDP Flood", "short": "UDP", "layer": "L4", "cat": "ddos",
      "desc": "UDP 随机载荷洪泛，打带宽与协议栈，适合 DNS/NTP/游戏端口。"},
-    {"id": "ack", "cn": "ACK 洪泛", "name": "ACK Flood", "short": "ACK", "layer": "L4", "cat": "ddos",
+    {"id": "ack", "proxy": False, "proxy_note": "L4 原始包，不需要代理池", "cn": "ACK 洪泛", "name": "ACK Flood", "short": "ACK", "layer": "L4", "cat": "ddos",
      "desc": "伪造源 ACK 包洪泛，打防火墙状态表/连接追踪，对过网关目标有效。"},
-    {"id": "rst", "cn": "RST 洪泛", "name": "RST Flood", "short": "RST", "layer": "L4", "cat": "ddos",
+    {"id": "rst", "proxy": False, "proxy_note": "L4 原始包，不需要代理池", "cn": "RST 洪泛", "name": "RST Flood", "short": "RST", "layer": "L4", "cat": "ddos",
      "desc": "伪造 RST 包冲击目标连接，扰乱已建连接，适合 22/80/443。"},
-    {"id": "fin", "cn": "FIN 洪泛", "name": "FIN Flood", "short": "FIN", "layer": "L4", "cat": "ddos",
+    {"id": "fin", "proxy": False, "proxy_note": "L4 原始包，不需要代理池", "cn": "FIN 洪泛", "name": "FIN Flood", "short": "FIN", "layer": "L4", "cat": "ddos",
      "desc": "伪造 FIN 包洪泛，打防火墙/IDS 对连接关闭状态的处理逻辑。"},
-    {"id": "psh", "cn": "PSH 洪泛", "name": "PSH Flood", "short": "PSH", "layer": "L4", "cat": "ddos",
+    {"id": "psh", "proxy": False, "proxy_note": "L4 原始包，不需要代理池", "cn": "PSH 洪泛", "name": "PSH Flood", "short": "PSH", "layer": "L4", "cat": "ddos",
      "desc": "伪造 PSH 包洪泛，迫使目标频繁处理推送数据，消耗 CPU。"},
-    {"id": "null", "cn": "NULL 洪泛", "name": "NULL Flood", "short": "NULL", "layer": "L4", "cat": "ddos",
+    {"id": "null", "proxy": False, "proxy_note": "L4 原始包，不需要代理池", "cn": "NULL 洪泛", "name": "NULL Flood", "short": "NULL", "layer": "L4", "cat": "ddos",
      "desc": "无任何标志位的 NULL 包洪泛，绕过部分防火墙规则匹配。"},
-    {"id": "xmas", "cn": "XMAS 洪泛", "name": "XMAS Flood", "short": "XMAS", "layer": "L4", "cat": "ddos",
+    {"id": "xmas", "proxy": False, "proxy_note": "L4 原始包，不需要代理池", "cn": "XMAS 洪泛", "name": "XMAS Flood", "short": "XMAS", "layer": "L4", "cat": "ddos",
      "desc": "FIN+PSH+URG 全标志位 XMAS 包洪泛，打 IDS 规则引擎。"},
-    {"id": "synack", "cn": "SYN-ACK 洪泛", "name": "SYN-ACK Flood", "short": "SYNA", "layer": "L4", "cat": "ddos",
+    {"id": "synack", "proxy": False, "proxy_note": "L4 原始包，不需要代理池", "cn": "SYN-ACK 洪泛", "name": "SYN-ACK Flood", "short": "SYNA", "layer": "L4", "cat": "ddos",
      "desc": "伪造 SYN-ACK 包洪泛，打防火墙状态机，绕过 SYN 检测。"},
-    {"id": "slow", "cn": "慢速连接", "name": "Slowloris", "short": "SLOW", "layer": "L4", "cat": "ddos",
+    {"id": "slow", "proxy": True, "proxy_note": "TCP 连接占位，可走代理池发起连接（推荐）", "cn": "慢速连接", "name": "Slowloris", "short": "SLOW", "layer": "L4", "cat": "ddos",
      "desc": "慢速连接占位：握手后不发包，占满连接槽，专治 22/80/443。"},
-    {"id": "amp", "cn": "反射放大", "name": "反射放大", "short": "AMP", "layer": "L4", "cat": "ddos",
+    {"id": "amp", "proxy": False, "proxy_note": "反射放大用伪造源，不需要代理池", "cn": "反射放大", "name": "反射放大", "short": "AMP", "layer": "L4", "cat": "ddos",
      "desc": "用 DNS/NTP/memcached 反射器把小请求放大成百倍回包。"},
-    {"id": "udpfrag", "cn": "UDP 分片", "name": "UDP Fragment", "short": "UFRG", "layer": "L4", "cat": "ddos",
+    {"id": "udpfrag", "proxy": False, "proxy_note": "L4 原始包，不需要代理池", "cn": "UDP 分片", "name": "UDP Fragment", "short": "UFRG", "layer": "L4", "cat": "ddos",
      "desc": "UDP 分片洪泛，打目标分片重组缓冲区，绕过部分深度检测。"},
-    {"id": "h2", "cn": "HTTP/2 重置", "name": "HTTP/2 Reset", "short": "H2", "layer": "L7", "cat": "ddos",
+    {"id": "h2", "proxy": False, "proxy_note": "TLS 直连目标 443 做 HTTP/2 重置，不走代理池", "cn": "HTTP/2 重置", "name": "HTTP/2 Reset", "short": "H2", "layer": "L7", "cat": "ddos",
      "desc": "HTTP/2 快速重置流，打爆反代网关流表，仅 443 TLS 有效。"},
-    {"id": "slowpost", "cn": "慢速 POST", "name": "Slow POST", "short": "POST", "layer": "L7", "cat": "ddos",
+    {"id": "slowpost", "proxy": True, "proxy_note": "HTTP 慢速 POST，走代理池", "cn": "慢速 POST", "name": "Slow POST", "short": "POST", "layer": "L7", "cat": "ddos",
      "desc": "慢速 POST 洪泛：声明大 Content-Length 后一点点发，占满后端工作线程。"},
-    {"id": "httpflood", "cn": "HTTP 洪水", "name": "HTTP Flood", "short": "HTTP", "layer": "L7", "cat": "ddos",
+    {"id": "httpflood", "proxy": True, "proxy_note": "HTTP 洪水，走代理池（池非空时 100% 代理）", "cn": "HTTP 洪水", "name": "HTTP Flood", "short": "HTTP", "layer": "L7", "cat": "ddos",
      "desc": "HTTP 洪水：大量 GET/POST 请求直打 80/443/8000/8080，绕过缓存打后端。"},
-    {"id": "slowread", "cn": "慢速读取", "name": "Slow Read", "short": "SREAD", "layer": "L7", "cat": "ddos",
+    {"id": "slowread", "proxy": True, "proxy_note": "HTTP 慢速读取，走代理池", "cn": "慢速读取", "name": "Slow Read", "short": "SREAD", "layer": "L7", "cat": "ddos",
      "desc": "慢速读取：建立连接后极慢地读响应，让服务器发送缓冲一直占满。"},
-    {"id": "range", "cn": "Range 放大", "name": "Range Header", "short": "RNG", "layer": "L7", "cat": "ddos",
+    {"id": "range", "proxy": True, "proxy_note": "HTTP Range 放大，走代理池", "cn": "Range 放大", "name": "Range Header", "short": "RNG", "layer": "L7", "cat": "ddos",
      "desc": "重复 Range 头请求，放大响应体积，打目标带宽与后端拼装 CPU。"},
-    {"id": "cch", "cn": "CC 基础", "name": "CC 基础", "short": "CC", "layer": "L7", "cat": "cc",
+    {"id": "cch", "proxy": True, "proxy_note": "CC 基础，走代理池（池非空时 100% 代理）", "cn": "CC 基础", "name": "CC 基础", "short": "CC", "layer": "L7", "cat": "cc",
      "desc": "应用层 CC：随机路径 + 随机参数 + no-cache，绕过 CDN 缓存直打源站动态接口。"},
-    {"id": "ccpost", "cn": "CC POST", "name": "CC POST", "short": "CCP", "layer": "L7", "cat": "cc",
+    {"id": "ccpost", "proxy": True, "proxy_note": "CC POST，走代理池", "cn": "CC POST", "name": "CC POST", "short": "CCP", "layer": "L7", "cat": "cc",
      "desc": "CC POST：伪造登录/搜索表单大量 POST，触发数据库查询，打后端 CPU。"},
-    {"id": "ccslow", "cn": "CC 慢速", "name": "CC Slow", "short": "CCS", "layer": "L7", "cat": "cc",
+    {"id": "ccslow", "proxy": True, "proxy_note": "CC 慢速，走代理池", "cn": "CC 慢速", "name": "CC Slow", "short": "CCS", "layer": "L7", "cat": "cc",
      "desc": "慢速 CC：请求后保持连接极慢读取，占满反代连接池。"},
-    {"id": "ccua", "cn": "CC UA 轮换", "name": "CC UA 轮换", "short": "CCU", "layer": "L7", "cat": "cc",
+    {"id": "ccua", "proxy": True, "proxy_note": "CC UA 轮换，走代理池", "cn": "CC UA 轮换", "name": "CC UA 轮换", "short": "CCU", "layer": "L7", "cat": "cc",
      "desc": "CC + UA/Referer 轮换，绕过 WAF 的 UA 频次限制，持续打动态接口。"},
-    {"id": "ccjson", "cn": "CC JSON", "name": "CC JSON", "short": "CCJ", "layer": "L7", "cat": "cc",
+    {"id": "ccjson", "proxy": True, "proxy_note": "CC JSON，走代理池", "cn": "CC JSON", "name": "CC JSON", "short": "CCJ", "layer": "L7", "cat": "cc",
      "desc": "CC JSON：POST application/json 触发 API 解析与后端计算。"},
-    {"id": "cchead", "cn": "CC 大包头", "name": "CC Header", "short": "CCH", "layer": "L7", "cat": "cc",
+    {"id": "cchead", "proxy": True, "proxy_note": "CC 大包头，走代理池", "cn": "CC 大包头", "name": "CC Header", "short": "CCH", "layer": "L7", "cat": "cc",
      "desc": "CC 大包头：超长 Cookie/Referer/X-Forwarded-For，打 WAF 解析与日志。"},
 ]
 VALID_METHODS = {m["id"] for m in METHODS}
@@ -414,13 +414,26 @@ def recommend_methods(ports, fingerprints):
     top = [m for m, _ in ranked[:3]]
     cn = {m["id"]: m.get("cn", m["name"]) for m in METHODS}
     reasons = [f"{cn.get(m, m)}（{why.get(m, '')}）" for m in top]
-    return {"methods": top, "reason": "；".join(reasons), "scores": dict(ranked)}
+    proxy_ok = {m["id"]: bool(m.get("proxy")) for m in METHODS}
+    return {"methods": top, "reason": "；".join(reasons), "scores": dict(ranked),
+            "proxy": {m: proxy_ok.get(m, False) for m in top}}
 
 
 def refresh_recommend():
     r = recommend_methods(STATE.get("scan_ports") or [], STATE.get("fingerprints") or {})
     STATE["recommend"] = r
     return r
+
+
+def start_pool_clean():
+    def _job():
+        try:
+            subprocess.run(["python3", os.path.join(ROOT, "pool_clean.py")],
+                           cwd=ROOT, stdout=open(os.path.join(ROOT, "proxy_clean.log"), "a"),
+                           stderr=subprocess.STDOUT, timeout=900)
+        except Exception:
+            pass
+    threading.Thread(target=_job, daemon=True).start()
 
 
 # ---------------- 状态快照 ----------------
@@ -502,6 +515,9 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/probe":
             probe_target()
             return self._json(STATE["probe"])
+        if p == "/api/proxy_clean":
+            start_pool_clean()
+            return self._json({"ok": True, "msg": "已开始清理代理池（后台）", "proxy_count": proxy_count()})
         if p == "/api/recommend":
             if not STATE.get("recommend"):
                 refresh_recommend()

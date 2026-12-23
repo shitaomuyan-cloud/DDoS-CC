@@ -37,6 +37,7 @@ socks = []
 
 def _close_all(*_):
     stop.set()
+    _flush_pool()
     for s in socks[:]:
         try:
             s.close()
@@ -60,17 +61,44 @@ def _connect(port, tls=False, timeout=5):
 
 _PROXY_IDX = 0
 _PROXY_LOCK = threading.Lock()
+_DEAD_PROXIES = set()
 
 
 def _next_proxy():
-    """轮询取代理：全部请求都走代理，按顺序用完整个池再循环。"""
+    """轮询取代理；死代理会被跳过（运行期自动剔除）。"""
     global _PROXY_IDX
     if not PROXIES:
         return None
     with _PROXY_LOCK:
-        pr = PROXIES[_PROXY_IDX % len(PROXIES)]
-        _PROXY_IDX += 1
-    return pr
+        n = len(PROXIES)
+        for _ in range(n):
+            pr = PROXIES[_PROXY_IDX % n]
+            _PROXY_IDX += 1
+            if pr not in _DEAD_PROXIES:
+                return pr
+    return None
+
+
+def _mark_dead(pr):
+    if pr:
+        _DEAD_PROXIES.add(pr)
+
+
+def _flush_pool():
+    """把运行期剔除的死代理从 proxy_pool.txt 里删掉，只保留可用代理。"""
+    if not _DEAD_PROXIES:
+        return
+    try:
+        path = os.path.join(HERE, "proxy_pool.txt")
+        with open(path) as f:
+            lines = [l.strip() for l in f if l.strip()]
+        alive = [l for l in lines if l not in _DEAD_PROXIES]
+        if len(alive) != len(lines):
+            with open(path, "w") as f:
+                f.write("\n".join(alive) + ("\n" if alive else ""))
+            print(f"[runner] proxy pool cleaned: {len(lines)} -> {len(alive)}", flush=True)
+    except Exception:
+        pass
 
 
 def _via_proxy(port, path="/", method="GET", body=b"", extra=""):
@@ -97,6 +125,7 @@ def _via_proxy(port, path="/", method="GET", body=b"", extra=""):
         s.close()
         return True
     except Exception:
+        _mark_dead(pr)
         return False
 
 

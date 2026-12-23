@@ -43,10 +43,13 @@ body::before{
 .top{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap;padding-bottom:16px;
   border-bottom:1px solid var(--line);position:relative}
 .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(37,208,255,.5),rgba(139,123,255,.4),transparent)}
+  background:linear-gradient(90deg,transparent,rgba(37,208,255,.5),rgba(139,123,255,.4),transparent);
+  background-size:200% 100%;animation:slide 5s linear infinite}
 .logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font:800 12.5px var(--mono);
   background:linear-gradient(140deg,var(--cyan),var(--blue) 55%,var(--violet));color:#03111c;
-  box-shadow:0 0 26px rgba(37,208,255,.35), inset 0 0 12px rgba(255,255,255,.25)}
+  box-shadow:0 0 26px rgba(37,208,255,.35), inset 0 0 12px rgba(255,255,255,.25);
+  animation:logoglow 3.2s ease-in-out infinite}
+@keyframes logoglow{50%{box-shadow:0 0 40px rgba(37,208,255,.55), inset 0 0 12px rgba(255,255,255,.3)}}
 .brand h1{margin:0;font-size:17px;font-weight:700;letter-spacing:1.8px;
   background:linear-gradient(90deg,#fff,#8fd8ff 60%,#b7a8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand p{margin:0;font-size:10px;color:var(--dim2);letter-spacing:3px}
@@ -74,7 +77,9 @@ body::before{
 }
 .card:hover{border-color:var(--line2);box-shadow:0 0 40px rgba(37,208,255,.09), 0 12px 30px rgba(0,0,0,.35);transform:translateY(-1px)}
 .card::before{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;
-  background:linear-gradient(90deg, transparent, rgba(37,208,255,.6), rgba(139,123,255,.45), transparent)}
+  background:linear-gradient(90deg, transparent, rgba(37,208,255,.7), rgba(139,123,255,.55), transparent);
+  background-size:200% 100%;animation:slide 6s linear infinite}
+@keyframes slide{0%{background-position:0% 0}100%{background-position:200% 0}}
 .card::after{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;
   background:radial-gradient(circle, rgba(37,208,255,.09), transparent 70%);pointer-events:none}
 .hd{display:flex;align-items:center;gap:8px;padding:13px 16px 11px}
@@ -127,6 +132,10 @@ label{display:block;font-size:10px;letter-spacing:1.7px;color:var(--dim2);margin
 .mini{font-family:inherit;font-size:10.5px;font-weight:600;letter-spacing:.4px;padding:6px 11px;border-radius:8px;
   border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim);cursor:pointer;transition:.15s}
 .mini:hover{border-color:var(--line2);color:var(--cyan)}
+.m{position:relative}
+.m .px{position:absolute;right:4px;top:3px;font-style:normal;font-size:8px;font-weight:700;line-height:1;
+  color:#0b1a12;background:var(--green);border-radius:3px;padding:1px 3px;opacity:.9}
+.pxn{margin-top:2px;font-size:9.5px;color:var(--dim2);line-height:1.5}
 .mdesc{margin-top:11px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.02);border:1px dashed var(--line);
   font-size:10.5px;line-height:1.6;color:var(--dim);min-height:36px}
 .mdesc:empty{display:none}
@@ -140,14 +149,16 @@ label{display:block;font-size:10px;letter-spacing:1.7px;color:var(--dim2);margin
 .port{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);
   background:rgba(255,255,255,.025);color:var(--dim);font:11px var(--mono);cursor:pointer;user-select:none;transition:.15s}
 .port:hover{border-color:var(--line2);color:var(--cyan);transform:translateY(-1px)}
-.port.on{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(47,251,158,.1);font-weight:700;box-shadow:0 0 14px rgba(47,251,158,.14)}
+.port.on{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(47,251,158,.1);font-weight:700;box-shadow:0 0 16px rgba(47,251,158,.2);
+  animation:portglow 2.4s ease-in-out infinite}
+@keyframes portglow{50%{box-shadow:0 0 22px rgba(47,251,158,.35)}}
 .port .fg{width:4px;height:4px;border-radius:50%;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
 .empty{width:100%;padding:20px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--dim2);font-size:11px}
 
 /* 控制台 */
 .state{display:flex;align-items:center;gap:10px}
 .led{width:9px;height:9px;border-radius:50%;background:var(--dim2)}
-.led.run{background:var(--red);box-shadow:0 0 14px var(--red);animation:blink .7s infinite}
+.led.run{background:var(--red);box-shadow:0 0 14px var(--red),0 0 28px rgba(255,77,109,.55);animation:blink .7s infinite}
 .big{font:700 22px var(--mono);letter-spacing:2.2px;color:var(--dim2)}
 .big.run{color:var(--red);text-shadow:0 0 22px rgba(255,77,109,.6)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:13px}
@@ -219,7 +230,8 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
           <div class="mlist" id="mlist"></div>
           <div class="mtools">
             <button class="mini" id="btnAllMethods" onclick="toggleAllMethods()">全选本页</button>
-            <button class="mini" id="btnClearMethods" onclick="clearMethods()">清空</button>
+            <button class="mini" onclick="clearMethods()">清空</button>
+            <button class="mini" id="btnMode" onclick="toggleMode()">多选</button>
           </div>
           <div class="mdesc" id="mdesc"></div>
         </div>
@@ -232,6 +244,7 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
           <div class="ptools">
             <button class="mini" onclick="allPorts()">端口全选</button>
             <button class="mini" onclick="clearPorts()">清空</button>
+            <button class="mini" onclick="cleanPool()">清理失效代理</button>
           </div>
           <div class="hint">点击端口加入 / 移出攻击 · <b>青点</b> = 已识别真实服务</div>
         </div>
@@ -295,6 +308,7 @@ let SCAN = [], ATK = [], FP = {}, SIG = '';
 let RUN = false, SCANNING = false, PROBED = false;
 let WORLD = null, BASE = null, ORIGIN = null, TARGET = null, PROXYGEO = [];
 let REC_LIST = [], REC_WHY = '', REC_DONE = '';
+let MULTI = true;      // true=多选 false=单选
 
 /* ---------------- 2D 动态背景 ---------------- */
 const bg = $('bg2d'), bctx = bg.getContext('2d');
@@ -365,11 +379,11 @@ function renderMethods(){
     : TAB === 'CC' ? METHODS.filter(m => m.cat === 'cc')
     : METHODS.filter(m => m.cat !== 'cc' && m.layer === TAB);
   $('mlist').innerHTML = list.length ? list.map(m =>
-    `<div class="m ${SEL.has(m.id)?'on':''}" data-id="${m.id}" title="${esc(m.desc)}" onclick="toggleMethod('${m.id}')">${esc(m.cn || m.name)}</div>`).join('')
+    `<div class="m ${SEL.has(m.id)?'on':''}" data-id="${m.id}" title="${esc(m.desc)}" onclick="toggleMethod('${m.id}')">${esc(m.cn || m.name)}${m.proxy ? '<i class="px" title="走代理池">P</i>' : ''}</div>`).join('')
     : '<div class="empty">扫描后按目标端口自动推荐</div>';
   const sel = [...SEL].map(id => METHODS.find(m => m.id === id)).filter(Boolean);
   $('mCount').textContent = sel.length ? '已选 ' + sel.length + ' 种' : '未选';
-  if (sel.length) $('mdesc').innerHTML = sel.map(m => `<b>${esc(m.cn || m.name)}</b> — ${esc(m.desc)}`).join('<br>');
+  if (sel.length) $('mdesc').innerHTML = sel.map(m => `<b>${esc(m.cn || m.name)}</b> — ${esc(m.desc)}<div class="pxn">${m.proxy ? '走代理池' : '不走代理'} · ${esc(m.proxy_note || '')}</div>`).join('<br>');
   else if (TAB === 'REC' && REC_WHY) $('mdesc').innerHTML = `<div class="rec-note"><b>自动识别推荐</b> · ${esc(REC_WHY)}</div>`;
   else $('mdesc').innerHTML = '';
 }
@@ -379,9 +393,27 @@ function switchTab(tab){
   renderMethods();
 }
 function toggleMethod(id){
-  SEL.has(id) ? SEL.delete(id) : SEL.add(id);
+  if (MULTI){
+    SEL.has(id) ? SEL.delete(id) : SEL.add(id);
+  } else {
+    // 单选模式
+    if (SEL.has(id)) SEL.clear();
+    else { SEL.clear(); SEL.add(id); }
+  }
   renderMethods();
   post('/api/methods', {methods:[...SEL]});
+}
+function toggleMode(){
+  MULTI = !MULTI;
+  $('btnMode').textContent = MULTI ? '多选' : '单选';
+  $('btnMode').style.color = MULTI ? '' : 'var(--amber)';
+  $('btnMode').style.borderColor = MULTI ? '' : 'rgba(255,176,32,.4)';
+  if (!MULTI && SEL.size > 1){
+    const first = [...SEL][0];
+    SEL = new Set([first]);
+    renderMethods();
+    post('/api/methods', {methods:[...SEL]});
+  }
 }
 function renderRecommend(rec){
   if (!rec || !rec.methods || !rec.methods.length){ REC_LIST = []; REC_WHY = ''; return; }
@@ -413,6 +445,12 @@ function clearPorts(){
   ATK = [];
   renderPorts();
   post('/api/ports', {ports:''});
+}
+async function cleanPool(){
+  log('开始清理代理池（后台验证，只保留可用代理）…');
+  const r = await api('/api/proxy_clean');
+  log(JSON.stringify(r));
+  setTimeout(refresh, 2000);
 }
 function currentTabIds(){
   const recIds = REC_LIST.length ? REC_LIST : REC;

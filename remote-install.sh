@@ -75,7 +75,7 @@ if [ -z "$SRC" ]; then
   echo "==> 源码包不可用，改用逐文件下载 ($BASE)"
   SRC="$TMP/src"
   mkdir -p "$SRC/web/static"
-  for f in attack_runner.py proxy_pool.py scanner.py reflectors.txt pool_daemon.sh pool_refresh.sh uninstall.sh \
+  for f in attack_runner.py pool_clean.py proxy_pool.py scanner.py reflectors.txt pool_daemon.sh pool_refresh.sh uninstall.sh \
            README.md LICENSE proxy_pool.txt proxy_pool.json web/server.py web/static/index.html web/static/world.json; do
     curl -fsSL --retry 3 --connect-timeout 15 -o "$SRC/$f" "$BASE/$f" || echo "  [跳过] $f"
   done
@@ -106,7 +106,7 @@ python3 -c "import aiohttp, h2; print('  aiohttp', aiohttp.__version__, '· h2',
 # 4) 复制文件
 echo "==> 部署到 $APP_DIR"
 mkdir -p "$APP_DIR/web/static"
-install -m 644 "$SRC/attack_runner.py" "$SRC/scanner.py" "$SRC/proxy_pool.py" "$SRC/reflectors.txt" "$APP_DIR/"
+install -m 644 "$SRC/attack_runner.py" "$SRC/scanner.py" "$SRC/proxy_pool.py" "$SRC/pool_clean.py" "$SRC/reflectors.txt" "$APP_DIR/"
 install -m 644 "$SRC/web/server.py" "$APP_DIR/web/"
 install -m 644 "$SRC/web/static/index.html" "$SRC/web/static/world.json" "$APP_DIR/web/static/"
 install -m 755 "$SRC/pool_daemon.sh" "$SRC/pool_refresh.sh" "$SRC/uninstall.sh" "$APP_DIR/"
