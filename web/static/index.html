@@ -128,10 +128,21 @@ label{display:block;font-size:10px;letter-spacing:1.7px;color:var(--dim2);margin
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .m:hover{border-color:var(--line2);color:var(--text);transform:translateY(-1px)}
 .m.on{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(47,251,158,.1);box-shadow:0 0 16px rgba(47,251,158,.14)}
-.mtools,.ptools{display:flex;gap:7px;margin-top:10px}
-.mini{font-family:inherit;font-size:10.5px;font-weight:600;letter-spacing:.4px;padding:6px 11px;border-radius:8px;
-  border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim);cursor:pointer;transition:.15s}
-.mini:hover{border-color:var(--line2);color:var(--cyan)}
+.mtools,.ptools{display:flex;align-items:center;gap:7px;margin-top:10px}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;letter-spacing:.4px;
+  padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.03);
+  color:var(--dim);cursor:pointer;transition:.15s;user-select:none}
+.check:hover{border-color:var(--line2);color:var(--cyan)}
+.check i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line2);display:inline-block;
+  position:relative;transition:.15s;flex:0 0 auto}
+.check.on{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(47,251,158,.08)}
+.check.on i{background:var(--green);border-color:var(--green)}
+.check.on i::after{content:"";position:absolute;left:3px;top:0.5px;width:5px;height:2.5px;
+  border-left:1.6px solid #04140c;border-bottom:1.6px solid #04140c;transform:rotate(-45deg)}
+.mode-switch{font-size:10.5px;font-weight:600;letter-spacing:.4px;padding:6px 11px;border-radius:8px;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim);cursor:pointer;user-select:none;transition:.15s}
+.mode-switch:hover{border-color:var(--line2);color:var(--cyan)}
+.mode-switch.single{color:var(--amber);border-color:rgba(255,176,32,.4)}
 .m{position:relative}
 .m .px{position:absolute;right:4px;top:3px;font-style:normal;font-size:8px;font-weight:700;line-height:1;
   color:#0b1a12;background:var(--green);border-radius:3px;padding:1px 3px;opacity:.9}
@@ -229,9 +240,8 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
           </div>
           <div class="mlist" id="mlist"></div>
           <div class="mtools">
-            <button class="mini" id="btnAllMethods" onclick="toggleAllMethods()">全选本页</button>
-            <button class="mini" onclick="clearMethods()">清空</button>
-            <button class="mini" id="btnMode" onclick="toggleMode()">多选</button>
+            <span class="check" id="chkAllMethods" onclick="toggleAllMethods()"><i></i>全选</span>
+            <span class="mode-switch" id="modeSwitch" onclick="toggleMode()">多选</span>
           </div>
           <div class="mdesc" id="mdesc"></div>
         </div>
@@ -242,9 +252,7 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
         <div class="bd">
           <div class="ports" id="portsBox"><div class="empty">尚未扫描</div></div>
           <div class="ptools">
-            <button class="mini" onclick="allPorts()">端口全选</button>
-            <button class="mini" onclick="clearPorts()">清空</button>
-            <button class="mini" onclick="cleanPool()">清理失效代理</button>
+            <span class="check" id="chkAllPorts" onclick="toggleAllPorts()"><i></i>全选</span>
           </div>
           <div class="hint">点击端口加入 / 移出攻击 · <b>青点</b> = 已识别真实服务</div>
         </div>
@@ -381,6 +389,9 @@ function renderMethods(){
   $('mlist').innerHTML = list.length ? list.map(m =>
     `<div class="m ${SEL.has(m.id)?'on':''}" data-id="${m.id}" title="${esc(m.desc)}" onclick="toggleMethod('${m.id}')">${esc(m.cn || m.name)}${m.proxy ? '<i class="px" title="走代理池">P</i>' : ''}</div>`).join('')
     : '<div class="empty">扫描后按目标端口自动推荐</div>';
+  const ids = list.map(m => m.id);
+  const chk = $('chkAllMethods');
+  if (chk) chk.classList.toggle('on', ids.length > 0 && ids.every(id => SEL.has(id)));
   const sel = [...SEL].map(id => METHODS.find(m => m.id === id)).filter(Boolean);
   $('mCount').textContent = sel.length ? '已选 ' + sel.length + ' 种' : '未选';
   if (sel.length) $('mdesc').innerHTML = sel.map(m => `<b>${esc(m.cn || m.name)}</b> — ${esc(m.desc)}<div class="pxn">${m.proxy ? '走代理池' : '不走代理'} · ${esc(m.proxy_note || '')}</div>`).join('<br>');
@@ -396,7 +407,6 @@ function toggleMethod(id){
   if (MULTI){
     SEL.has(id) ? SEL.delete(id) : SEL.add(id);
   } else {
-    // 单选模式
     if (SEL.has(id)) SEL.clear();
     else { SEL.clear(); SEL.add(id); }
   }
@@ -405,12 +415,10 @@ function toggleMethod(id){
 }
 function toggleMode(){
   MULTI = !MULTI;
-  $('btnMode').textContent = MULTI ? '多选' : '单选';
-  $('btnMode').style.color = MULTI ? '' : 'var(--amber)';
-  $('btnMode').style.borderColor = MULTI ? '' : 'rgba(255,176,32,.4)';
+  $('modeSwitch').textContent = MULTI ? '多选' : '单选';
+  $('modeSwitch').className = 'mode-switch' + (MULTI ? '' : ' single');
   if (!MULTI && SEL.size > 1){
-    const first = [...SEL][0];
-    SEL = new Set([first]);
+    SEL = new Set([[...SEL][0]]);
     renderMethods();
     post('/api/methods', {methods:[...SEL]});
   }
@@ -430,27 +438,19 @@ function renderPorts(){
     const fp = FP[String(p)] || '';
     return `<span class="port ${ATK.includes(p)?'on':''}" title="${esc(fp)}" onclick="togglePort(${p})">${p}${fp?'<i class="fg"></i>':''}</span>`;
   }).join('');
+  const chk = $('chkAllPorts');
+  if (chk) chk.classList.toggle('on', SCAN.length > 0 && SCAN.every(p => ATK.includes(p)));
 }
 function togglePort(p){
   ATK = ATK.includes(p) ? ATK.filter(x => x !== p) : [...ATK, p].sort((a,b) => a-b);
   renderPorts();
   post('/api/ports', {ports:ATK.join(',')});
 }
-function allPorts(){
-  ATK = [...SCAN];
+function toggleAllPorts(){
+  const allOn = SCAN.length && SCAN.every(p => ATK.includes(p));
+  ATK = allOn ? [] : [...SCAN];
   renderPorts();
   post('/api/ports', {ports:ATK.join(',')});
-}
-function clearPorts(){
-  ATK = [];
-  renderPorts();
-  post('/api/ports', {ports:''});
-}
-async function cleanPool(){
-  log('开始清理代理池（后台验证，只保留可用代理）…');
-  const r = await api('/api/proxy_clean');
-  log(JSON.stringify(r));
-  setTimeout(refresh, 2000);
 }
 function currentTabIds(){
   const recIds = REC_LIST.length ? REC_LIST : REC;
@@ -465,11 +465,6 @@ function toggleAllMethods(){
   ids.forEach(id => allOn ? SEL.delete(id) : SEL.add(id));
   renderMethods();
   post('/api/methods', {methods:[...SEL]});
-}
-function clearMethods(){
-  SEL.clear();
-  renderMethods();
-  post('/api/methods', {methods:[]});
 }
 
 /* ---------------- 扫描 ---------------- */

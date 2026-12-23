@@ -586,7 +586,26 @@ class H(BaseHTTPRequestHandler):
         self._json({"ok": False, "msg": "unknown"}, 404)
 
 
+def _auto_pool_clean_loop():
+    """后台定时检查：代理池里有连不上的代理就自动清理，只保留可用。"""
+    while True:
+        try:
+            time.sleep(int(os.environ.get("POOL_CLEAN_INTERVAL", "1800")))
+            log_path = os.path.join(ROOT, "proxy_clean.log")
+            mtime = os.path.getmtime(log_path) if os.path.exists(log_path) else 0
+            if time.time() - mtime < 1500:
+                continue  # 刚清理过
+            if proxy_count() < 10:
+                continue
+            start_pool_clean()
+        except Exception:
+            pass
+        time.sleep(60)
+
+
 if __name__ == "__main__":
     load_state()
     print(f"panel on :{PORT}", flush=True)
+    if os.environ.get("POOL_AUTO_CLEAN", "1") == "1":
+        threading.Thread(target=_auto_pool_clean_loop, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
