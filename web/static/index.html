@@ -726,12 +726,14 @@ function drawMap(){
     // 只显示本机地名和目标地名；代理点不再贴城市名
     if (ORIGIN && ORIGIN.lat !== undefined){
       drawAim(ctx, ORIGIN, TARGET, '#ff4d6d', t, true);
-      const oname = (ORIGIN.city_cn || ORIGIN.city) ? ('本机 · ' + (ORIGIN.city_cn || ORIGIN.city)) : '本机';
+      const ocity = ORIGIN.city_cn || ORIGIN.city;
+      const ocn = ORIGIN.country_cn || ORIGIN.country || '';
+      const oname = ocity ? ('本机 · ' + ocity + (ocn && !ocity.includes(ocn) ? ' · ' + ocn : '')) : (ocn ? '本机 · ' + ocn : '本机');
       drawDot(ctx, ORIGIN, '#25d0ff', 3.5, t, oname);
     }
   }
   if (TARGET && TARGET.lat !== undefined){
-    drawDot(ctx, TARGET, '#ff4d6d', 4.5, t, TARGET.city_cn || TARGET.city || TARGET.query || '目标');
+    drawDot(ctx, TARGET, '#ff4d6d', 4.5, t, TARGET.city_cn || TARGET.city || TARGET.country_cn || TARGET.country || TARGET.query || '目标');
     const [tx,ty] = project(TARGET.lon,TARGET.lat), r = 14 + 4*Math.sin(t*2);
     ctx.save(); ctx.strokeStyle = 'rgba(255,77,109,.8)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(tx,ty,r,0,7); ctx.stroke();
@@ -770,6 +772,7 @@ async function updateMap(){
       const g = await api('/api/geo?host=' + encodeURIComponent(host));
       if (g && g.lat !== undefined){ TARGET = g;
         $('geoCity').textContent = [g.city_cn || g.city, g.country_cn || g.country].filter(Boolean).join(' · ') || '—';
+        if (g.city_cn && g.country_cn === undefined) $('geoCity').textContent = g.city_cn;
       }
       const v = await api('/api/vital?host=' + encodeURIComponent(host));
       $('vitalTxt').textContent = v.alive ? '● 存活' : (v.alive === false ? '● 无响应' : '—');

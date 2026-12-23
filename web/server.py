@@ -134,7 +134,7 @@ def local_geo():
     if not ip:
         return {}
     try:
-        d = json.loads(_get(f"http://ip-api.com/json/{ip}?fields=status,country,city,lat,lon,isp,query", 8))
+        d = json.loads(_get(f"http://ip-api.com/json/{ip}?lang=zh-CN&fields=status,country,city,regionName,lat,lon,isp,query", 8))
         if d.get("status") == "success":
             d["local"] = True
             return friendly_geo(d)
@@ -146,7 +146,7 @@ def local_geo():
 def geo_lookup(host):
     try:
         d = json.loads(_get(
-            f"http://ip-api.com/json/{host}?fields=status,country,countryCode,regionName,city,lat,lon,isp,org,as,query", 8))
+            f"http://ip-api.com/json/{host}?lang=zh-CN&fields=status,country,countryCode,regionName,city,lat,lon,isp,org,as,query", 8))
         if d.get("status") == "success":
             return friendly_geo(d)
     except Exception:
@@ -346,15 +346,26 @@ CN_CITY = {
 
 
 def friendly_geo(d):
-    """把 ip-api 的英文 country/city 转成中文（找不到就保留原文）"""
+    """把 ip-api 的 country/city 转成中文；未知城市回退到中文省/国家名"""
     if not isinstance(d, dict):
         return d
-    c = d.get("country")
+    c = d.get("country") or ""
     if c in CN_COUNTRY:
         d["country_cn"] = CN_COUNTRY[c]
-    ci = d.get("city")
+    elif any('\u4e00' <= ch <= '\u9fff' for ch in c):
+        d["country_cn"] = c          # ip-api zh-CN 已返回中文国家
+    ci = d.get("city") or ""
     if ci in CN_CITY:
         d["city_cn"] = CN_CITY[ci]
+    elif any('\u4e00' <= ch <= '\u9fff' for ch in ci):
+        d["city_cn"] = ci            # ip-api zh-CN 已返回中文城市
+    if not d.get("city_cn"):
+        # 未知城市：用中文省名（ip-api zh-CN 会翻译 regionName），再不行用中文国家名
+        rn = d.get("regionName") or ""
+        if rn and any('\u4e00' <= ch <= '\u9fff' for ch in rn):
+            d["city_cn"] = rn
+        elif d.get("country_cn"):
+            d["city_cn"] = d["country_cn"]
     return d
 
 
@@ -375,15 +386,16 @@ def proxy_geo_sample(n=800):
     out = []
     for i in range(0, len(ips), 100):
         try:
-            arr = json.loads(_get("http://ip-api.com/batch", 15, data=ips[i:i + 100]))
+            arr = json.loads(_get("http://ip-api.com/batch?lang=zh-CN", 15, data=ips[i:i + 100]))
         except Exception:
             continue
         if isinstance(arr, list):
             for d in arr:
                 if d.get("status") == "success":
-                    out.append(friendly_geo({"query": d.get("query"), "city": d.get("city"),
-                                             "country": d.get("country"), "lat": d.get("lat"),
-                                             "lon": d.get("lon")}))
+                    g = {"query": d.get("query"), "city": d.get("city"),
+                         "regionName": d.get("regionName"), "country": d.get("country"),
+                         "lat": d.get("lat"), "lon": d.get("lon")}
+                    out.append(friendly_geo(g))
     STATE["proxygeo"] = {"ts": int(time.time()), "list": out}
     return STATE["proxygeo"]
 
