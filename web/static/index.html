@@ -99,17 +99,14 @@ label{display:block;font-size:10px;letter-spacing:1.6px;color:var(--dim-2);margi
 .hint b{color:var(--green);font-weight:600}
 
 /* 攻击方式 */
-.recbar{display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(47,251,158,.28);
-  background:rgba(47,251,158,.06);font-size:10.5px;line-height:1.5;color:var(--dim);margin-bottom:10px}
-.recbar.on{display:flex}
-.recbar b{color:var(--green);font-weight:700;white-space:nowrap}
-.recbar span{min-width:0;word-break:break-all}
-.recbar i{font-style:normal;color:var(--dim-2);margin-left:auto;white-space:nowrap;cursor:pointer}
-.recbar i:hover{color:var(--cyan)}
 .tabs{display:flex;gap:4px;padding:3px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid var(--line);margin-bottom:10px}
 .tab{flex:1;text-align:center;padding:7px 4px;border-radius:8px;color:var(--dim);font-size:11px;cursor:pointer;user-select:none;transition:.15s}
 .tab:hover{color:var(--text)}
 .tab.on{background:rgba(37,208,255,.13);color:var(--cyan);font-weight:700;box-shadow:inset 0 0 0 1px rgba(37,208,255,.22)}
+.tab .star{color:var(--green);margin-right:3px}
+.rec-note{margin-top:9px;padding:8px 10px;border-radius:10px;background:rgba(47,251,158,.05);border:1px solid rgba(47,251,158,.22);
+  font-size:10px;line-height:1.55;color:var(--dim)}
+.rec-note b{color:var(--green);font-weight:600}
 .mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
 .m{padding:8px 6px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--dim);
   font:600 11px var(--mono);text-align:center;cursor:pointer;user-select:none;transition:.15s;
@@ -193,9 +190,8 @@ pre{margin:0;padding:11px 12px;border-radius:11px;border:1px solid var(--line);b
       <div class="card">
         <div class="hd"><span class="dot"></span><h2>攻击方式 Method</h2><span class="meta" id="mCount">未选</span></div>
         <div class="bd">
-          <div class="recbar" id="recbar"></div>
           <div class="tabs" id="tabs">
-            <div class="tab on" data-tab="REC">推荐</div>
+            <div class="tab on" data-tab="REC"><span class="star">✦</span>推荐</div>
             <div class="tab" data-tab="L4">L4 传输层</div>
             <div class="tab" data-tab="L7">L7 应用层</div>
             <div class="tab" data-tab="CC">CC 攻击</div>
@@ -266,6 +262,8 @@ const post = (u, b) => fetch(u, {method:'POST', headers:{'Content-Type':'applica
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 const CW = 640, CH = 320, REC = ['httpflood','cch','syn'];
+let REC_LIST = [];          // 服务器按端口算出的推荐方式
+let REC_WHY = '';
 let METHODS = [], SEL = new Set(), TAB = 'REC';
 let SCAN = [], ATK = [], FP = {}, SIG = '';
 let RUN = false, SCANNING = false, PROBED = false;
@@ -273,30 +271,26 @@ let WORLD = null, BASE = null, ORIGIN = null, TARGET = null, PROXYGEO = [];
 
 async function loadMethods(){ METHODS = await api('/api/methods'); renderMethods(); }
 function renderMethods(){
-  const list = TAB === 'REC' ? METHODS.filter(m => REC.includes(m.id))
+  const recIds = REC_LIST.length ? REC_LIST : REC;
+  const list = TAB === 'REC' ? METHODS.filter(m => recIds.includes(m.id))
     : TAB === 'CC' ? METHODS.filter(m => m.cat === 'cc')
     : METHODS.filter(m => m.cat !== 'cc' && m.layer === TAB);
-  $('mlist').innerHTML = list.map(m =>
-    `<div class="m ${SEL.has(m.id)?'on':''}" data-id="${m.id}" title="${esc(m.desc)}" onclick="toggleMethod('${m.id}')">${esc(m.short || m.name)}</div>`).join('');
+  $('mlist').innerHTML = list.length ? list.map(m =>
+    `<div class="m ${SEL.has(m.id)?'on':''}" data-id="${m.id}" title="${esc(m.desc)}" onclick="toggleMethod('${m.id}')">${esc(m.short || m.name)}</div>`).join('')
+    : '<div class="empty">扫描后按目标端口自动推荐</div>';
   const sel = [...SEL].map(id => METHODS.find(m => m.id === id)).filter(Boolean);
   $('mCount').textContent = sel.length ? '已选 ' + sel.length + ' 种' : '未选';
-  $('mdesc').innerHTML = sel.length ? sel.map(m => `<b>${esc(m.name)}</b> — ${esc(m.desc)}`).join('<br>') : '';
+  if (sel.length) $('mdesc').innerHTML = sel.map(m => `<b>${esc(m.name)}</b> — ${esc(m.desc)}`).join('<br>');
+  else if (TAB === 'REC' && REC_WHY) $('mdesc').innerHTML = `<div class="rec-note"><b>自动识别推荐</b> · ${esc(REC_WHY)}</div>`;
+  else $('mdesc').innerHTML = '';
 }
 let REC_DONE = '';
 function renderRecommend(rec){
-  const bar = $('recbar');
-  if (!rec || !rec.methods || !rec.methods.length){ bar.className = 'recbar'; bar.innerHTML = ''; return; }
-  const names = rec.methods.map(id => { const m = METHODS.find(x => x.id === id); return m ? m.short : id; }).join(' / ');
-  bar.className = 'recbar on';
-  bar.innerHTML = `<b>自动推荐</b><span>${esc(names)} · ${esc(rec.reason || '')}</span><i onclick="applyRecommend()">应用</i>`;
+  if (!rec || !rec.methods || !rec.methods.length){ REC_LIST = []; REC_WHY = ''; return; }
+  REC_LIST = rec.methods.slice();
+  REC_WHY = rec.reason || '';
   window.__rec = rec;
-}
-function applyRecommend(){
-  const rec = window.__rec; if (!rec || !rec.methods || !rec.methods.length) return;
-  SEL = new Set(rec.methods);
-  renderMethods();
-  post('/api/methods', {methods:[...SEL]});
-  log('已应用推荐: ' + rec.methods.join(', '));
+  if (TAB === 'REC') renderMethods();
 }
 function switchTab(tab){
   TAB = tab;
@@ -358,7 +352,6 @@ async function waitScan(){
     if (rec && rec.methods && rec.methods.length){
       REC_DONE = rec.methods.join(',');
       renderRecommend(rec);
-      if (!SEL.size) applyRecommend();
     }
   }catch(e){}
   setTimeout(() => $('prog').classList.remove('on'), 900);
