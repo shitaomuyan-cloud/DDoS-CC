@@ -115,11 +115,12 @@ install -m 644 "$SRC/README.md" "$APP_DIR/" 2>/dev/null || true
 [ -f "$SRC/proxy_pool.txt" ] && cp -n "$SRC/proxy_pool.txt" "$APP_DIR/proxy_pool.txt" 2>/dev/null || true
 [ -f "$SRC/proxy_pool.json" ] && cp -n "$SRC/proxy_pool.json" "$APP_DIR/proxy_pool.json" 2>/dev/null || true
 
-# 5) 首次抓取代理池（SKIP_POOL=1 可跳过）
-if [ "${SKIP_POOL:-0}" != "1" ]; then
-  echo "==> 首次抓取代理池 (约 1-3 分钟) ..."
-  (cd "$APP_DIR" && timeout 400 python3 proxy_pool.py 400 >/dev/null 2>&1 || true) </dev/null
+# 5) 首次抓取代理池（SKIP_POOL=1 可跳过；已有快照就复用，没有才抓）
+if [ "${SKIP_POOL:-0}" != "1" ] && [ ! -s "$APP_DIR/proxy_pool.txt" ]; then
+  echo "==> 首次抓取代理池（后台进行，约 1-3 分钟，不阻塞面板启动）..."
+  (cd "$APP_DIR" && setsid python3 proxy_pool.py 400 > proxy_pool_init.log 2>&1 < /dev/null &)
 fi
+[ -s "$APP_DIR/proxy_pool.txt" ] || : > "$APP_DIR/proxy_pool.txt"
 
 # 6) 启动面板与代理池守护
 echo "==> 启动 Web 面板 :$WEB_PORT"
