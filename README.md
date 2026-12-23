@@ -4,38 +4,42 @@
 
 ## 一键远程安装
 
-**官方源（GitHub）**
+**国外服务器 · 官方源**
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
 ```
 
-**加速渠道（国内镜像）**
+**国内服务器 · 加速渠道**
 
 ```bash
 bash <(curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
 ```
 
-备用加速：
+备用加速（ghproxy.net 不可用时）：
 
 ```bash
 bash <(curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
 ```
 
-或：
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh | bash
-```
+脚本内部会自动在官方源与加速渠道之间切换：源码包依次尝试 `codeload.github.com` → `ghproxy.net` → `gh-proxy.com`，任一个通就继续，国内服务器无需手动配置。
 
 安装完成后打开 `http://<服务器IP>:8899`。
 
 可选环境变量：
 
 ```bash
-APP_DIR=/root/ddos_cc WEB_PORT=8899 SKIP_POOL=1 \
-  bash <(curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
+APP_DIR=/root/ddos_cc WEB_PORT=8899 SKIP_POOL=1 MIRROR=1 \
+  bash <(curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
 ```
+
+| 变量 | 作用 |
+|---|---|
+| `APP_DIR` | 安装目录，默认 `/root/ddos_cc` |
+| `WEB_PORT` | 面板端口，默认 `8899` |
+| `SKIP_POOL` | `1` 跳过首次代理池抓取 |
+| `MIRROR` | `1` 强制先走加速渠道 |
+| `BRANCH` | 分支，默认 `main` |
 
 ## 一键远程卸载
 
@@ -43,7 +47,7 @@ APP_DIR=/root/ddos_cc WEB_PORT=8899 SKIP_POOL=1 \
 curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh | bash -s uninstall
 ```
 
-加速渠道：
+国内服务器：
 
 ```bash
 curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh | bash -s uninstall
@@ -55,7 +59,7 @@ curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomuyan-clo
 
 1. 浏览器打开 `http://<服务器IP>:8899`
 2. 输入目标 IP / 域名
-3. 点「扫描端口」：masscan 全端口 SYN 扫描 + nmap 兜底，再对每个候选端口做应用层复检（banner / TLS / HTTP 状态行），只保留真实开放端口
+3. 点「扫描」：masscan 全端口 SYN 扫描 + nmap 兜底，再对每个候选端口做应用层复检（banner / TLS / HTTP 状态行），只保留真实开放端口
 4. 点端口加入攻击（可多选）
 5. 选攻击方式（推荐 / L4 传输层 / L7 应用层 / CC 攻击，可多选）
 6. 点「启动攻击」→ 地图显示本机 + 代理 → 目标的弧线；点「暂停」停止
@@ -79,7 +83,7 @@ curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomuyan-clo
 |---|---|
 | `remote-install.sh` | 一键远程安装 / 卸载（唯一脚本） |
 | `web/server.py` | 面板后端：扫描 / 探测 / 启停 / 地理 / 状态接口 |
-| `web/static/index.html` | 控制台前端（暗色终端风 + 态势地图） |
+| `web/static/index.html` | 控制台前端（深色科技风 + 态势地图） |
 | `web/static/world.json` | 世界地图数据 |
 | `scanner.py` | 端口扫描与真实开放端口复检 |
 | `attack_runner.py` | 攻击引擎（23 种向量） |

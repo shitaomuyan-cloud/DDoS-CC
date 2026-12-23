@@ -96,7 +96,7 @@ SRC=""
 for u in "${TAR_URLS[@]}"; do
   if curl -fsSL --retry 2 --connect-timeout 12 -o "$TMP/src.tar.gz" "$u" 2>/dev/null; then
     tar xzf "$TMP/src.tar.gz" -C "$TMP" 2>/dev/null && SRC="$(find "$TMP" -maxdepth 1 -mindepth 1 -type d | head -1)"
-    [ -n "$SRC" ] && { echo "    来源: ${u%%/https*}/..."; break; }
+    [ -n "$SRC" ] && { echo "    来源: $u"; break; }
   fi
 done
 if [ -z "$SRC" ]; then
