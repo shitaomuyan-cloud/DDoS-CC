@@ -533,6 +533,7 @@ async function refresh(){
     $('termHost').textContent = $('inHost').value.trim() || PAGE_TARGET || '—';
     setRun(s.running);
     $('uptime').textContent = s.uptime + 's';
+    window.__proxyCount = s.proxy_count || 0;
     $('proxyCount').textContent = (s.proxy_count != null ? s.proxy_count : '—') + ' 个';
     $('proxyMode').textContent = s.proxy_count > 0 ? '轮询 100%' : '池空·待抓取';
     $('geoIp').textContent = s.scan_ip || '—';
@@ -637,8 +638,8 @@ function drawMap(){
       if (pg.lat === undefined) continue;
       const [px, py] = project(pg.lon, pg.lat);
       const tw = .55 + .45 * Math.sin(t * 2.4 + i * .6);
-      ctx.beginPath(); ctx.arc(px, py, 2, 0, 7);
-      ctx.fillStyle = `rgba(255,176,32,${.35 + .5 * tw})`;
+      ctx.beginPath(); ctx.arc(px, py, pg.approx ? 1.3 : 2.2, 0, 7);
+      ctx.fillStyle = pg.approx ? `rgba(255,176,32,${.18 + .22 * tw})` : `rgba(255,176,32,${.35 + .5 * tw})`;
       ctx.fill();
     }
     ctx.restore();
@@ -651,7 +652,8 @@ function drawMap(){
       else {
         const [x1,y1] = project(pg.lon, pg.lat), [x2,y2] = project(TARGET.lon, TARGET.lat);
         ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
-        ctx.strokeStyle = 'rgba(255,176,32,.075)'; ctx.lineWidth = .5; ctx.stroke();
+        ctx.strokeStyle = pg.approx ? 'rgba(255,176,32,.10)' : 'rgba(255,176,32,.18)';
+        ctx.lineWidth = pg.approx ? .5 : .7; ctx.stroke();
       }
     }
     ctx.restore();
@@ -684,7 +686,24 @@ async function updateMap(){
       const lg = await api('/api/localgeo');
       if (lg && lg.lat !== undefined){ ORIGIN = lg; $('geoMeta').textContent = (ORIGIN.isp || '').slice(0,24); }
     }
-    if (!PROXYGEO.length){ const pg = await api('/api/proxygeo'); if (pg && pg.list) PROXYGEO = pg.list; }
+    if (!PROXYGEO.length){
+      const pg = await api('/api/proxygeo');
+      if (pg && pg.list && pg.list.length){
+        // 用真实 geo 做底，再按池大小补足：没有 geo 的代理随机套一个已知城市坐标（保证每个代理都有点有线）
+        const base = pg.list.slice();
+        const total = Math.max(base.length, (window.__proxyCount || base.length));
+        const full = base.slice();
+        const used = new Set();
+        let guard = 0;
+        while (full.length < total && guard++ < 200000){
+          const g = base[Math.floor(Math.random() * base.length)];
+          const key = `${g.lat},${g.lon}`;
+          // 微扰坐标避免完全重叠
+          full.push({...g, lat: g.lat + (Math.random() - .5) * 0.6, lon: g.lon + (Math.random() - .5) * 0.6, approx: true});
+        }
+        PROXYGEO = full;
+      }
+    }
     if (host){
       const g = await api('/api/geo?host=' + encodeURIComponent(host));
       if (g && g.lat !== undefined){ TARGET = g;
