@@ -3,5 +3,4 @@ __pycache__/
 *.log
 *.pid
 .state.json
-proxy_pool.txt.part
-__pycache__
+*.part
