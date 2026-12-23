@@ -9,15 +9,45 @@
 #
 # 可选环境变量：
 #   APP_DIR=/root/ddos_cc  WEB_PORT=8899  SKIP_POOL=1  BRANCH=main  REPO=shitaomuyan-cloud/DDoS-CC
+#   MIRROR=1  # 强制走加速渠道（国内服务器用；脚本也会自动探测）
 set -euo pipefail
 
 REPO="${REPO:-shitaomuyan-cloud/DDoS-CC}"
 BRANCH="${BRANCH:-main}"
 APP_DIR="${APP_DIR:-/root/ddos_cc}"
 WEB_PORT="${WEB_PORT:-8899}"
-TAR_URL="${TAR_URL:-https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH}"
-RAW_BASE="${RAW_BASE:-https://raw.githubusercontent.com/$REPO/$BRANCH}"
 ACTION="${1:-install}"
+
+# 下载源：官方源 + 加速渠道，自动探测，失败自动切换
+OFFICIAL_RAW="https://raw.githubusercontent.com/$REPO/$BRANCH"
+OFFICIAL_TAR="https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH"
+MIRRORS=(
+  "https://ghproxy.net/https://raw.githubusercontent.com/$REPO/$BRANCH"
+  "https://gh-proxy.com/https://raw.githubusercontent.com/$REPO/$BRANCH"
+)
+MIRROR_TARS=(
+  "https://ghproxy.net/https://github.com/$REPO/archive/refs/heads/$BRANCH.tar.gz"
+  "https://gh-proxy.com/https://github.com/$REPO/archive/refs/heads/$BRANCH.tar.gz"
+)
+RAW_BASES=()
+TAR_URLS=()
+if [ "${MIRROR:-0}" = "1" ]; then
+  RAW_BASES=("${MIRRORS[@]}" "$OFFICIAL_RAW")
+  TAR_URLS=("${MIRROR_TARS[@]}" "$OFFICIAL_TAR")
+else
+  RAW_BASES=("$OFFICIAL_RAW" "${MIRRORS[@]}")
+  TAR_URLS=("$OFFICIAL_TAR" "${MIRROR_TARS[@]}")
+fi
+
+# 探测哪个源能通（HEAD 一个 README）
+pick_base() {
+  for b in "${RAW_BASES[@]}"; do
+    if curl -fsSL --max-time 8 -o /dev/null "$b/README.md" 2>/dev/null; then
+      echo "$b"; return 0
+    fi
+  done
+  return 1
+}
 
 say(){ printf '  %s\n' "$*"; }
 
@@ -58,20 +88,26 @@ echo "    目录: $APP_DIR"
 command -v curl >/dev/null || { echo "缺少 curl，请先安装 curl"; exit 1; }
 command -v tar  >/dev/null || { echo "缺少 tar，请先安装 tar"; exit 1; }
 
-# 1) 下载源码包（codeload 优先，失败退到 raw 逐文件）
+# 1) 下载源码包：官方源 / 加速渠道依次尝试
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 echo "==> 下载源码包"
-if curl -fsSL --retry 3 --connect-timeout 15 -o "$TMP/src.tar.gz" "$TAR_URL"; then
-  tar xzf "$TMP/src.tar.gz" -C "$TMP"
-  SRC="$(find "$TMP" -maxdepth 1 -mindepth 1 -type d | head -1)"
-else
-  echo "==> codeload 不可用，改用 raw 逐文件下载"
+SRC=""
+for u in "${TAR_URLS[@]}"; do
+  if curl -fsSL --retry 2 --connect-timeout 12 -o "$TMP/src.tar.gz" "$u" 2>/dev/null; then
+    tar xzf "$TMP/src.tar.gz" -C "$TMP" 2>/dev/null && SRC="$(find "$TMP" -maxdepth 1 -mindepth 1 -type d | head -1)"
+    [ -n "$SRC" ] && { echo "    来源: ${u%%/https*}/..."; break; }
+  fi
+done
+if [ -z "$SRC" ]; then
+  BASE="$(pick_base || true)"
+  [ -n "$BASE" ] || { echo "官方源和加速渠道都不通，检查网络"; exit 1; }
+  echo "==> 源码包不可用，改用逐文件下载 ($BASE)"
   SRC="$TMP/src"
   mkdir -p "$SRC/web/static"
   for f in attack_runner.py proxy_pool.py scanner.py reflectors.txt pool_daemon.sh pool_refresh.sh \
            README.md LICENSE proxy_pool.txt proxy_pool.json web/server.py web/static/index.html web/static/world.json; do
-    curl -fsSL --retry 3 --connect-timeout 15 -o "$SRC/$f" "$RAW_BASE/$f" || echo "  [跳过] $f"
+    curl -fsSL --retry 3 --connect-timeout 15 -o "$SRC/$f" "$BASE/$f" || echo "  [跳过] $f"
   done
 fi
 [ -d "$SRC" ] || { echo "下载失败"; exit 1; }

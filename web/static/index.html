@@ -3,302 +3,234 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050b12">
-<title>DDoS Console</title>
+<meta name="theme-color" content="#05070c">
+<title>DDoS+CC 控制台</title>
 <style>
 :root{
-  --bg:#050b12; --bg2:#071018; --surf:#0b1620; --surf2:#0d1b26;
-  --line:#1a3346; --line-strong:#1f4573;
-  --text:#d6ecfa; --text-2:#8fb6cf; --text-3:#4f7389;
-  --green:#2ffb9e; --green-2:#14b878; --cyan:#21d4fd; --cyan-2:#00e5ff;
-  --red:#ff4769; --amber:#ffb020; --magenta:#ff2e88;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --bg:#05070c; --surf:#0a0f18; --surf2:#0d1420; --line:#172233; --line2:#22334d;
+  --text:#e8f1ff; --dim:#7b90ae; --dim2:#4a5c78;
+  --cy:#25d0ff; --gr:#2ffb9e; --rd:#ff4d6d; --am:#ffb020;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
 html{background:var(--bg)}
 body{
-  margin:0;min-height:100vh;color:var(--text);font-family:var(--mono);font-size:13px;
-  background:
-    radial-gradient(900px 520px at 50% -10%, #0d2f45 0%, transparent 62%),
-    radial-gradient(620px 420px at 110% 110%, #1b0728 0%, transparent 55%),
-    var(--bg);
+  margin:0;min-height:100vh;color:var(--text);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:radial-gradient(1100px 560px at 50% -12%,rgba(37,208,255,.14),transparent 60%),var(--bg);
 }
 body::before{
   content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:
-    linear-gradient(rgba(33,212,253,.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(33,212,253,.035) 1px, transparent 1px);
-  background-size:34px 34px;
-  mask-image:radial-gradient(ellipse at 50% 30%, #000 40%, transparent 85%);
+  background:linear-gradient(rgba(37,208,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(37,208,255,.03) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse at 50% 20%,#000 30%,transparent 78%);
 }
-body::after{
-  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
-  background:repeating-linear-gradient(0deg, rgba(0,255,180,.022) 0 1px, transparent 1px 3px);
-  opacity:.5;
-}
-.shell{position:relative;z-index:2;width:100%;max-width:1300px;margin:0 auto;padding:18px}
-@media(max-width:760px){.shell{padding:12px}}
+.wrap{position:relative;z-index:1;max-width:1220px;margin:0 auto;padding:20px}
+@media(max-width:720px){.wrap{padding:12px}}
 
-/* 标题栏 */
-.term{
-  display:flex;align-items:center;gap:12px;padding:12px 18px;border:1px solid var(--line);
-  border-radius:14px 14px 0 0;background:linear-gradient(180deg,#0c1a26,#09131c);position:relative;overflow:hidden;
-}
-.term::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
-  background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:tb 3s ease-in-out infinite}
-@keyframes tb{50%{opacity:.3}}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
-.brand .mark{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:14px;
-  background:rgba(33,212,253,.12);border:1px solid rgba(33,212,253,.45);color:var(--cyan);text-shadow:0 0 10px var(--cyan)}
-.brand .title{font-size:17px;font-weight:800;letter-spacing:1.5px;white-space:nowrap;color:var(--cyan);text-shadow:0 0 12px rgba(33,212,253,.5)}
-.brand .subttl{font-size:10.5px;color:var(--text-3);letter-spacing:2.4px;white-space:nowrap}
-.term .target-pill{
-  margin-left:10px;padding:3px 11px;border-radius:999px;border:1px solid var(--line-strong);
-  background:#050f16;color:var(--green);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw;
-}
-.term .right{margin-left:auto;display:flex;align-items:center;gap:8px}
-@media(max-width:600px){.brand .subttl,.brand .title{font-size:13px}.term{padding:10px 12px}}
-
-.state{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:7px;
-  border:1px solid var(--line);font-size:11px;color:var(--text-2);background:#07131c;letter-spacing:.6px}
-.state i{width:7px;height:7px;border-radius:50%;background:var(--text-3);display:block}
-.state.on{border-color:rgba(47,251,158,.45);color:var(--green)}
-.state.on i{background:var(--green);box-shadow:0 0 8px var(--green)}
-.state.run{border-color:rgba(255,71,105,.55);color:var(--red);background:rgba(46,6,18,.5)}
-.state.run i{background:var(--red);box-shadow:0 0 10px var(--red);animation:blink .55s infinite}
+/* 顶部 */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.logo{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font:800 13px var(--mono);
+  background:linear-gradient(135deg,var(--cy),#4f7dff);color:#04121c;letter-spacing:.5px}
+.brand h1{margin:0;font-size:16px;font-weight:700;letter-spacing:2px;color:var(--text)}
+.brand p{margin:1px 0 0;font-size:10.5px;color:var(--dim2);letter-spacing:2.6px}
+.chip{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;
+  border:1px solid var(--line2);background:var(--surf);font:12px var(--mono);color:var(--cy);max-width:44vw;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;border:1px solid var(--line2);
+  background:var(--surf);font-size:11.5px;font-weight:600;letter-spacing:.6px;color:var(--dim)}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--dim2);display:block}
+.badge.run{color:var(--rd);border-color:rgba(255,77,109,.45);background:rgba(255,77,109,.08)}
+.badge.run i{background:var(--rd);box-shadow:0 0 9px var(--rd);animation:blink .7s infinite}
 @keyframes blink{50%{opacity:.25}}
 
-/* 主面板 */
-.panel{border:1px solid var(--line);border-top:0;border-radius:0 0 16px 16px;
-  background:rgba(8,17,26,.84);backdrop-filter:blur(10px);padding:14px}
-@media(max-width:760px){.panel{padding:10px}}
-.desk{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:14px}
-@media(max-width:960px){.desk{grid-template-columns:1fr}}
+/* 网格 */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
 
 /* 卡片 */
-.blk{border:1px solid var(--line);border-radius:12px;background:rgba(10,21,30,.8);overflow:hidden;
-  transition:border-color .2s,box-shadow .25s;position:relative}
-.blk:hover{border-color:rgba(0,229,255,.35);box-shadow:0 0 26px rgba(0,229,255,.08),inset 0 0 30px rgba(0,229,255,.03)}
-.blk::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(33,212,253,.5),transparent);opacity:.6}
-.blk-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);
-  background:linear-gradient(180deg,rgba(17,35,50,.7),rgba(9,19,27,.4));font-size:11px;letter-spacing:1.4px;color:var(--text-2)}
-.blk-head .tick{color:var(--green);text-shadow:0 0 8px var(--green)}
-.blk-head h2{margin:0;font-size:11.5px;font-weight:600;letter-spacing:1.5px;color:var(--text-2)}
-.blk-head .meta{margin-left:auto;font-size:10.5px;color:var(--text-3);letter-spacing:.5px}
-.blk-body{padding:14px}
+.card{background:linear-gradient(180deg,rgba(13,20,32,.9),rgba(10,15,24,.9));border:1px solid var(--line);
+  border-radius:14px;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.card:hover{border-color:var(--line2);box-shadow:0 0 30px rgba(37,208,255,.05)}
+.hd{display:flex;align-items:center;gap:8px;padding:11px 15px;border-bottom:1px solid var(--line)}
+.hd .dot{width:6px;height:6px;border-radius:50%;background:var(--cy);box-shadow:0 0 8px var(--cy)}
+.hd h2{margin:0;font-size:11px;font-weight:600;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+.hd .meta{margin-left:auto;font-size:11px;color:var(--dim2);font-family:var(--mono)}
+.bd{padding:15px}
 
-/* 输入与按钮 */
-label{display:block;font-size:10.5px;letter-spacing:1.2px;color:var(--text-3);margin:0 0 7px}
-.input{
-  width:100%;background:#050d14;border:1px solid var(--line-strong);color:var(--text);
-  border-radius:9px;padding:10px 12px;font-family:inherit;font-size:13px;outline:none;transition:.18s;
-}
-.input::placeholder{color:#3a586e}
-.input:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(33,212,253,.14),0 0 18px rgba(33,212,253,.25)}
-.btn{
-  font-family:inherit;font-size:12px;letter-spacing:.8px;padding:10px 16px;border-radius:9px;
-  border:1px solid var(--line-strong);background:#07131c;color:var(--text);cursor:pointer;
-  transition:.16s;display:inline-flex;align-items:center;justify-content:center;gap:7px;position:relative;overflow:hidden;
-}
-.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
-  background:linear-gradient(90deg,transparent,rgba(0,229,255,.18),transparent);transform:skewX(-20deg);transition:left .5s}
-.btn:hover::after{left:120%}
-.btn:hover:not(:disabled){border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px rgba(33,212,253,.25)}
-.btn:active:not(:disabled){transform:translateY(1px)}
-.btn:disabled{opacity:.32;cursor:not-allowed;box-shadow:none}
-.btn.green{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(4,36,25,.55)}
-.btn.green:hover:not(:disabled){border-color:var(--green);box-shadow:0 0 22px rgba(47,251,158,.35)}
-.btn.red{border-color:rgba(255,71,105,.5);color:#ff8fa5;background:rgba(46,6,18,.55)}
-.btn.red:hover:not(:disabled){border-color:var(--red);box-shadow:0 0 22px rgba(255,71,105,.35);color:#fff}
-.btn.wide{width:100%}
-.trow{display:flex;gap:7px;align-items:stretch}
-.trow .input{flex:1 1 auto;min-width:0;height:42px;padding:0 12px}
-.trow .btn{flex:0 0 auto;height:42px;padding:0 14px}
-@media(max-width:420px){.trow{gap:5px}.trow .input{padding:0 8px;font-size:12px}.trow .btn{padding:0 9px;font-size:10.5px;letter-spacing:0}}
-.row{display:flex;gap:8px;align-items:center}
-.row .grow{flex:1;min-width:0}
+/* 表单 */
+label{display:block;font-size:10.5px;letter-spacing:1.6px;color:var(--dim2);margin-bottom:7px}
+.input{width:100%;background:#070c14;border:1px solid var(--line2);color:var(--text);border-radius:10px;
+  padding:10px 12px;font:13px var(--mono);outline:none;transition:.15s}
+.input::placeholder{color:#34445f}
+.input:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(37,208,255,.12)}
+.trow{display:flex;gap:8px}
+.trow .input{flex:1;min-width:0}
+.btn{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.6px;padding:10px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--surf2);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover:not(:disabled){border-color:var(--cy);color:var(--cy)}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.btn.pri{background:linear-gradient(135deg,var(--cy),#4f7dff);border:0;color:#04121c}
+.btn.pri:hover:not(:disabled){filter:brightness(1.1);color:#04121c}
+.btn.go{border-color:rgba(47,251,158,.45);color:var(--gr);background:rgba(47,251,158,.07)}
+.btn.go:hover:not(:disabled){border-color:var(--gr);box-shadow:0 0 18px rgba(47,251,158,.2)}
+.btn.stop{border-color:rgba(255,77,109,.45);color:#ff8a9e;background:rgba(255,77,109,.07)}
+.btn.stop:hover:not(:disabled){border-color:var(--rd);color:#fff}
+.btn.grow{flex:1}
+.prog{height:3px;border-radius:3px;background:#0b1420;margin-top:11px;overflow:hidden;display:none}
+.prog.on{display:block}
+.prog i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--gr),var(--cy));transition:width .4s}
+.hint{font-size:11px;color:var(--dim2);margin-top:9px;line-height:1.6}
+.hint b{color:var(--gr);font-weight:600}
 
-/* 扫描进度 */
-.scanbar{height:4px;border-radius:4px;background:#0a1823;overflow:hidden;margin-top:11px;display:none}
-.scanbar.on{display:block}
-.scanbar>i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .4s;box-shadow:0 0 10px var(--cyan)}
-.hint{font-size:11px;color:var(--text-3);margin-top:9px;line-height:1.6}
-.hint b{color:var(--green);font-weight:500}
-
-/* 攻击方式 */
-.mtabs{display:flex;gap:6px;margin-bottom:9px}
-.mtab{flex:1;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:9px;
-  background:#050f16;color:var(--text-2);font-size:11px;letter-spacing:.3px;cursor:pointer;transition:.15s;user-select:none}
-.mtab:hover{border-color:var(--line-strong);color:var(--text)}
-.mtab.active{border-color:var(--cyan);color:var(--cyan);background:rgba(33,212,253,.1);font-weight:700;box-shadow:0 0 14px rgba(33,212,253,.15)}
-.mtab.rec.active{border-color:var(--amber);color:var(--amber);background:rgba(255,176,32,.12);box-shadow:0 0 14px rgba(255,176,32,.15)}
-.mtab.cctab.active{border-color:var(--amber);color:var(--amber);background:rgba(255,176,32,.1)}
-.mpane{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:9px;
-  border:1px solid var(--line);border-radius:11px;background:#050e15}
-@media(max-width:420px){.mpane{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.m{display:flex;align-items:center;gap:6px;padding:8px 8px;border:1px solid var(--line);
-  border-radius:9px;background:#060f16;cursor:pointer;transition:.16s;font-size:11px;color:var(--text-2);
-  min-width:0;overflow:hidden;user-select:none}
-.m:hover{border-color:var(--line-strong);color:var(--text);transform:translateY(-1px)}
-.m.sel{border-color:var(--green);background:rgba(4,36,25,.6);color:var(--green);font-weight:700;box-shadow:0 0 14px rgba(47,251,158,.18)}
-.m .chk{width:13px;height:13px;border-radius:4px;border:1px solid var(--line-strong);flex:0 0 auto;
-  display:grid;place-items:center;transition:.15s}
-.m.sel .chk{background:var(--green);border-color:var(--green)}
-.m .chk::after{content:"";width:6px;height:3px;border-left:1.6px solid #03120c;border-bottom:1.6px solid #03120c;
-  transform:rotate(-45deg) translate(0.5px,-1px);opacity:0}
-.m.sel .chk::after{opacity:1}
-.m .tt b{display:block;font-size:11px;font-weight:600;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mdesc{margin-top:10px;padding:9px 11px;border:1px dashed var(--line);border-radius:9px;
-  font-size:10.5px;line-height:1.6;color:var(--text-3);background:#040c13;min-height:38px}
-.mdesc b{color:var(--text-2);font-weight:600}
+/* 方式 */
+.tabs{display:flex;gap:5px;margin-bottom:9px}
+.tab{flex:1;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:9px;background:#070c14;
+  color:var(--dim);font-size:11.5px;cursor:pointer;user-select:none;transition:.15s}
+.tab:hover{border-color:var(--line2);color:var(--text)}
+.tab.on{border-color:var(--cy);color:var(--cy);background:rgba(37,208,255,.09);font-weight:700}
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.m{padding:8px 6px;border-radius:9px;border:1px solid var(--line);background:#070c14;color:var(--dim);
+  font:600 11.5px var(--mono);text-align:center;cursor:pointer;user-select:none;transition:.15s;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m:hover{border-color:var(--line2);color:var(--text);transform:translateY(-1px)}
+.m.on{border-color:var(--gr);color:var(--gr);background:rgba(47,251,158,.1)}
+.mdesc{margin-top:10px;padding:9px 11px;border-radius:9px;background:#070c14;border:1px dashed var(--line);
+  font-size:11px;line-height:1.6;color:var(--dim);min-height:36px}
+.mdesc:empty{display:none}
 
 /* 端口 */
-.ports{display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow:auto}
-.ports::-webkit-scrollbar{width:6px}
-.ports::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:3px}
-.p{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:7px;
-  border:1px solid var(--line);background:#050f16;color:var(--text-2);font-size:11.5px;
-  cursor:pointer;transition:.14s;user-select:none}
-.p:hover{border-color:var(--cyan);color:var(--cyan);transform:translateY(-1px)}
-.p.on{border-color:var(--green);background:rgba(47,251,158,.14);color:var(--green);font-weight:700;box-shadow:0 0 12px rgba(47,251,158,.18)}
-.p .fg{width:5px;height:5px;border-radius:50%;background:var(--cyan);display:inline-block;box-shadow:0 0 6px var(--cyan)}
-.empty{width:100%;padding:18px;border:1px dashed var(--line);border-radius:9px;text-align:center;font-size:11.5px;color:var(--text-3)}
+.ports{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow:auto}
+.port{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:7px;border:1px solid var(--line);
+  background:#070c14;color:var(--dim);font:11.5px var(--mono);cursor:pointer;user-select:none;transition:.15s}
+.port:hover{border-color:var(--cy);color:var(--cy)}
+.port.on{border-color:var(--gr);color:var(--gr);background:rgba(47,251,158,.12);font-weight:700}
+.port .fg{width:5px;height:5px;border-radius:50%;background:var(--cy)}
+.empty{width:100%;padding:18px;border:1px dashed var(--line);border-radius:9px;text-align:center;color:var(--dim2);font-size:11.5px}
 
 /* 控制台 */
-.statusline{display:flex;align-items:center;gap:10px}
-.big{font-size:25px;font-weight:700;letter-spacing:2px;color:var(--text-3);transition:.2s}
-.big.run{color:var(--red);text-shadow:0 0 22px rgba(255,71,105,.75);animation:g 1.1s infinite}
-@keyframes g{0%,92%{transform:translate(0)}94%{transform:translate(-1px,1px)}96%{transform:translate(1px,-1px)}98%{transform:translate(0)}}
-.led{width:9px;height:9px;border-radius:50%;background:var(--text-3);flex:0 0 auto}
-.led.run{background:var(--red);box-shadow:0 0 12px var(--red),0 0 26px rgba(255,71,105,.5);animation:blink .55s infinite}
-.bar{height:5px;border-radius:5px;background:#0a1823;overflow:hidden;margin:13px 0 11px}
-.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .7s}
-.bar.run>i{animation:flow 1.6s linear infinite;background-size:220% 100%;width:100%}
-@keyframes flow{to{background-position:220% 0}}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.box{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#050f16;min-width:0}
-.box .k{font-size:10px;color:var(--text-3);letter-spacing:.9px}
-.box .v{font-size:12px;font-weight:600;margin-top:3px;color:var(--text);word-break:break-all}
+.state{display:flex;align-items:center;gap:10px}
+.led{width:9px;height:9px;border-radius:50%;background:var(--dim2)}
+.led.run{background:var(--rd);box-shadow:0 0 12px var(--rd);animation:blink .7s infinite}
+.big{font:700 22px var(--mono);letter-spacing:2px;color:var(--dim2)}
+.big.run{color:var(--rd);text-shadow:0 0 18px rgba(255,77,109,.6)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:13px}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:#070c14;min-width:0}
+.stat .k{font-size:9.5px;letter-spacing:1.2px;color:var(--dim2)}
+.stat .v{font:600 12.5px var(--mono);margin-top:3px;color:var(--text);word-break:break-all}
+.ctrl{display:flex;gap:9px;margin-top:13px}
 
-/* 地图与探测 */
-#mapcv{width:100%;height:auto;display:block;border-radius:9px;background:#040c13;
-  box-shadow:0 0 0 1px rgba(0,229,255,.22),0 0 20px rgba(0,229,255,.1)}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:11.5px}
-.kv span{color:var(--text-3);letter-spacing:.6px}
+/* 地图/探测/日志 */
+#mapcv{width:100%;height:auto;display:block;border-radius:10px;background:#050a12;border:1px solid var(--line)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:12px;border-bottom:1px solid rgba(23,34,51,.7)}
+.kv:last-child{border:0}
+.kv span{color:var(--dim2)}
 .kv b{color:var(--text);font-weight:600;text-align:right;word-break:break-all}
-.plist{max-height:200px;overflow-y:auto;border:1px solid var(--line);border-radius:9px;background:#040c13;padding:3px 0}
-.plist::-webkit-scrollbar{width:6px}
-.plist::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:3px}
-.pline{display:flex;gap:10px;padding:6px 11px;font-size:11px;line-height:1.5;border-bottom:1px solid rgba(26,51,70,.5)}
-.pline:last-child{border-bottom:0}
-.pline .pp{flex:0 0 58px;color:var(--green);font-weight:700;text-align:center}
-.pline .pf{flex:1;color:var(--text-2);word-break:break-all}
-.pempty{padding:16px;text-align:center;font-size:11.5px;color:var(--text-3)}
-
-pre{margin:0;background:#040c13;border:1px solid var(--line);border-radius:9px;padding:10px 12px;
-  font-family:inherit;font-size:10.5px;line-height:1.65;color:#86b8d0;max-height:130px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.plist{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:#070c14}
+.pline{display:flex;gap:12px;padding:7px 12px;font:11.5px var(--mono);border-bottom:1px solid rgba(23,34,51,.6)}
+.pline:last-child{border:0}
+.pline b{color:var(--gr);flex:0 0 58px}
+.pline span{color:var(--dim);word-break:break-all}
+.pempty{padding:16px;text-align:center;color:var(--dim2);font-size:11.5px}
+pre{margin:0;padding:11px 12px;border-radius:9px;border:1px solid var(--line);background:#070c14;color:#8fb0d6;
+  font:11px/1.6 var(--mono);max-height:120px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:3px}
 </style>
 </head>
 <body>
-<div class="shell">
-  <div class="term">
+<div class="wrap">
+  <div class="top">
+    <div class="logo">D+C</div>
     <div class="brand">
-      <span class="mark">◈</span>
-      <span class="title">DDoS+CC</span>
-      <span class="subttl">控制台</span>
+      <h1>DDoS+CC</h1>
+      <p>CONTROL PANEL</p>
     </div>
-    <span class="target-pill" id="termHost">—</span>
-    <span class="right">
-      <span class="state" id="stateBadge"><i></i><span id="stateTxt">IDLE</span></span>
-    </span>
+    <span class="chip" id="termHost">—</span>
+    <span class="badge" id="stateBadge"><i></i><span id="stateTxt">IDLE</span></span>
   </div>
 
-  <div class="panel">
-    <div class="desk">
-      <div class="col">
-        <div class="blk">
-          <div class="blk-head"><span class="tick">▸</span><h2>目标 TARGET</h2><span class="meta" id="scanMeta">—</span></div>
-          <div class="blk-body">
-            <label>IP / 域名</label>
-            <div class="trow">
-              <input class="input" id="inHost" placeholder="请输入目标 IP 或域名" autocomplete="off" spellcheck="false">
-              <button class="btn" id="btnScan" onclick="scan()"><span id="scanTxt">扫描端口</span></button>
-              <button class="btn" onclick="probe()">探测</button>
-            </div>
-            <div class="scanbar" id="scanbar"><i id="scanBarFill"></i></div>
-            <div class="hint" id="scanHint">全端口扫描 · 应用层复检 · 只显示真实开放端口</div>
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="hd"><span class="dot"></span><h2>目标 Target</h2><span class="meta" id="scanMeta">—</span></div>
+        <div class="bd">
+          <label>IP / 域名</label>
+          <div class="trow">
+            <input class="input" id="inHost" placeholder="请输入目标 IP 或域名" autocomplete="off" spellcheck="false">
+            <button class="btn pri" id="btnScan" onclick="scan()"><span id="scanTxt">扫描</span></button>
+            <button class="btn" onclick="probe()">探测</button>
           </div>
+          <div class="prog" id="prog"><i id="progFill"></i></div>
+          <div class="hint" id="scanHint">全端口扫描 · 应用层复检 · 只显示真实开放端口</div>
         </div>
+      </div>
 
-        <div class="blk">
-          <div class="blk-head"><span class="tick">▸</span><h2>攻击方式 METHOD</h2><span class="meta" id="mCount">未选</span></div>
-          <div class="blk-body">
-            <div class="mtabs" id="mtabs">
-              <div class="mtab rec active" data-tab="REC" onclick="switchTab('REC')">✦ 推荐</div>
-              <div class="mtab" data-tab="L4" onclick="switchTab('L4')">L4 传输层</div>
-              <div class="mtab" data-tab="L7" onclick="switchTab('L7')">L7 应用层</div>
-              <div class="mtab cctab" data-tab="CC" onclick="switchTab('CC')">CC 攻击</div>
-            </div>
-            <div class="mpane" id="mpane"></div>
-            <div class="mdesc" id="mdesc"></div>
+      <div class="card">
+        <div class="hd"><span class="dot"></span><h2>攻击方式 Method</h2><span class="meta" id="mCount">未选</span></div>
+        <div class="bd">
+          <div class="tabs" id="tabs">
+            <div class="tab on" data-tab="REC">推荐</div>
+            <div class="tab" data-tab="L4">L4 传输层</div>
+            <div class="tab" data-tab="L7">L7 应用层</div>
+            <div class="tab" data-tab="CC">CC 攻击</div>
           </div>
+          <div class="mlist" id="mlist"></div>
+          <div class="mdesc" id="mdesc"></div>
         </div>
+      </div>
 
-        <div class="blk">
-          <div class="blk-head"><span class="tick">▸</span><h2>开放端口 PORTS</h2><span class="meta" id="portCount">0 个</span></div>
-          <div class="blk-body">
-            <div class="ports" id="portsBox"><div class="empty">尚未扫描</div></div>
-            <div class="hint">点击端口加入 / 移出攻击 · <b>青色圆点</b> = 已识别真实服务指纹</div>
+      <div class="card">
+        <div class="hd"><span class="dot"></span><h2>开放端口 Ports</h2><span class="meta" id="portCount">0 个</span></div>
+        <div class="bd">
+          <div class="ports" id="portsBox"><div class="empty">尚未扫描</div></div>
+          <div class="hint">点击端口加入 / 移出攻击 · <b>青点</b> = 已识别真实服务</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="hd"><span class="dot"></span><h2>控制台 Console</h2></div>
+        <div class="bd">
+          <div class="state">
+            <span class="led" id="led"></span>
+            <span class="big" id="big">IDLE</span>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="k">UPTIME</div><div class="v" id="uptime">0s</div></div>
+            <div class="stat"><div class="k">ATK PORTS</div><div class="v" id="atkPorts">—</div></div>
+            <div class="stat"><div class="k">PROXY 池</div><div class="v" id="proxyCount">—</div></div>
+            <div class="stat"><div class="k">PROXY 出口</div><div class="v" id="proxyMode">—</div></div>
+          </div>
+          <div class="ctrl">
+            <button class="btn go grow" id="btnStart" onclick="start()">启动攻击</button>
+            <button class="btn stop grow" id="btnStop" onclick="stop()">暂停</button>
           </div>
         </div>
       </div>
 
-      <div class="col">
-        <div class="blk">
-          <div class="blk-head"><span class="tick">▸</span><h2>控制台 CONSOLE</h2></div>
-          <div class="blk-body">
-            <div class="statusline">
-              <span class="led" id="led"></span>
-              <span class="big" id="big">IDLE</span>
-            </div>
-            <div class="bar" id="bar"><i></i></div>
-            <div class="grid2">
-              <div class="box"><div class="k">UPTIME</div><div class="v" id="uptime">0s</div></div>
-              <div class="box"><div class="k">ATK PORTS</div><div class="v" id="atkPorts">—</div></div>
-              <div class="box"><div class="k">PROXY 池</div><div class="v" id="proxyCount">—</div></div>
-              <div class="box"><div class="k">PROXY 出口</div><div class="v" id="proxyMode">轮询 100%</div></div>
-            </div>
-            <div class="row" style="margin-top:13px">
-              <button class="btn green grow" id="btnStart" onclick="start()">启动攻击</button>
-              <button class="btn red grow" id="btnStop" onclick="stop()">暂停</button>
-            </div>
-          </div>
+      <div class="card">
+        <div class="hd"><span class="dot"></span><h2>目标态势 Map</h2><span class="meta" id="geoMeta">—</span></div>
+        <div class="bd">
+          <canvas id="mapcv"></canvas>
+          <div class="kv"><span>状态</span><b id="vitalTxt">—</b></div>
+          <div class="kv"><span>延迟</span><b id="vitalLat">—</b></div>
+          <div class="kv"><span>位置</span><b id="geoCity">—</b></div>
+          <div class="kv"><span>解析 IP</span><b id="geoIp">—</b></div>
         </div>
+      </div>
 
-        <div class="blk">
-          <div class="blk-head"><span class="tick">▸</span><h2>目标位置 MAP</h2><span class="meta" id="geoMeta">—</span></div>
-          <div class="blk-body">
-            <canvas id="mapcv" style="width:100%;height:auto;display:block;border-radius:9px;background:#040c13"></canvas>
-            <div class="kv" style="margin-top:10px"><span>状态</span><b id="vitalTxt">—</b></div>
-            <div class="kv"><span>延迟</span><b id="vitalLat">—</b></div>
-            <div class="kv"><span>位置</span><b id="geoCity">—</b></div>
-            <div class="kv"><span>解析 IP</span><b id="geoIp">—</b></div>
-          </div>
-        </div>
+      <div class="card">
+        <div class="hd"><span class="dot"></span><h2>服务探测 Probe</h2></div>
+        <div class="bd"><div class="plist" id="probes"><div class="pempty">点击「探测」查看开放服务指纹</div></div></div>
+      </div>
 
-        <div class="blk">
-          <div class="blk-head"><span class="tick">▸</span><h2>目标探测 PROBE</h2></div>
-          <div class="blk-body">
-            <div class="plist" id="probes"><div class="pempty">点击「探测」查看开放服务指纹</div></div>
-          </div>
-        </div>
-
-        <div class="blk">
-          <div class="blk-head"><span class="tick">▸</span><h2>回显 LOG</h2></div>
-          <div class="blk-body"><pre id="msg">ready.</pre></div>
-        </div>
+      <div class="card">
+        <div class="hd"><span class="dot"></span><h2>回显 Log</h2></div>
+        <div class="bd"><pre id="msg">ready.</pre></div>
       </div>
     </div>
   </div>
@@ -306,112 +238,89 @@ pre{margin:0;background:#040c13;border:1px solid var(--line);border-radius:9px;p
 
 <script>
 const $ = id => document.getElementById(id);
-const api = url => fetch(url).then(r => r.json());
-const post = (url, body) => fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}).then(r => r.json());
+const api = u => fetch(u).then(r => r.json());
+const post = (u, b) => fetch(u, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r => r.json());
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-const CW = 640, CH = 320;
-const RECOMMEND = ['httpflood', 'cch', 'syn'];
-let METHODS = [], SEL = new Set(), ACTIVE_TAB = 'REC';
-let SCAN = [], ATK = [], FP = {};
-let RUNNING = false, SCANNING = false, PROBED = false, LAST_SIG = '';
+const CW = 640, CH = 320, REC = ['httpflood','cch','syn'];
+let METHODS = [], SEL = new Set(), TAB = 'REC';
+let SCAN = [], ATK = [], FP = {}, SIG = '';
+let RUN = false, SCANNING = false, PROBED = false;
 let WORLD = null, BASE = null, ORIGIN = null, TARGET = null, PROXYGEO = [];
 
-/* ---------- 攻击方式 ---------- */
-async function loadMethods(){
-  METHODS = await api('/api/methods');
-  renderMethods();
-}
+/* 方式 */
+async function loadMethods(){ METHODS = await api('/api/methods'); renderMethods(); }
 function renderMethods(){
-  const list = ACTIVE_TAB === 'REC' ? METHODS.filter(m => RECOMMEND.includes(m.id))
-    : ACTIVE_TAB === 'CC' ? METHODS.filter(m => m.cat === 'cc')
-    : METHODS.filter(m => m.cat !== 'cc' && m.layer === ACTIVE_TAB);
-  $('mpane').innerHTML = list.map(m =>
-    `<div class="m ${SEL.has(m.id)?'sel':''}" data-id="${m.id}" title="${esc(m.desc)}" onclick="toggleMethod('${m.id}')">
-       <span class="chk"></span><span class="tt"><b>${esc(m.short || m.name)}</b></span></div>`).join('');
+  const list = TAB === 'REC' ? METHODS.filter(m => REC.includes(m.id))
+    : TAB === 'CC' ? METHODS.filter(m => m.cat === 'cc')
+    : METHODS.filter(m => m.cat !== 'cc' && m.layer === TAB);
+  $('mlist').innerHTML = list.map(m =>
+    `<div class="m ${SEL.has(m.id)?'on':''}" data-id="${m.id}" title="${esc(m.desc)}" onclick="toggleMethod('${m.id}')">${esc(m.short || m.name)}</div>`).join('');
   const sel = [...SEL].map(id => METHODS.find(m => m.id === id)).filter(Boolean);
   $('mCount').textContent = sel.length ? '已选 ' + sel.length + ' 种' : '未选';
-  $('mdesc').innerHTML = sel.length
-    ? sel.map(m => `<b>${esc(m.name)}</b> — ${esc(m.desc)}`).join('<br>')
-    : '选择一种攻击方式，详情显示在这里';
+  $('mdesc').innerHTML = sel.length ? sel.map(m => `<b>${esc(m.name)}</b> — ${esc(m.desc)}`).join('<br>') : '';
 }
 function switchTab(tab){
-  ACTIVE_TAB = tab;
-  document.querySelectorAll('.mtab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  TAB = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
   renderMethods();
 }
 function toggleMethod(id){
-  if (SEL.has(id)) SEL.delete(id); else SEL.add(id);
+  SEL.has(id) ? SEL.delete(id) : SEL.add(id);
   renderMethods();
   post('/api/methods', {methods:[...SEL]});
 }
 
-/* ---------- 端口 ---------- */
+/* 端口 */
 function renderPorts(){
   $('portCount').textContent = SCAN.length + ' 个';
   $('atkPorts').textContent = ATK.length ? ATK.join(', ') : '—';
-  const box = $('portsBox');
-  if (!SCAN.length){
-    box.innerHTML = '<div class="empty">未发现真实开放端口</div>';
-    return;
-  }
-  box.innerHTML = SCAN.map(p => {
+  if (!SCAN.length){ $('portsBox').innerHTML = '<div class="empty">未发现真实开放端口</div>'; return; }
+  $('portsBox').innerHTML = SCAN.map(p => {
     const fp = FP[String(p)] || '';
-    return `<span class="p ${ATK.includes(p)?'on':''}" title="${esc(fp)}" onclick="togglePort(${p})">${p}${fp?'<i class="fg"></i>':''}</span>`;
+    return `<span class="port ${ATK.includes(p)?'on':''}" title="${esc(fp)}" onclick="togglePort(${p})">${p}${fp?'<i class="fg"></i>':''}</span>`;
   }).join('');
 }
 function togglePort(p){
-  ATK = ATK.includes(p) ? ATK.filter(x => x !== p) : [...ATK, p].sort((a, b) => a - b);
+  ATK = ATK.includes(p) ? ATK.filter(x => x !== p) : [...ATK, p].sort((a,b) => a-b);
   renderPorts();
   post('/api/ports', {ports:ATK.join(',')});
 }
 
-/* ---------- 扫描 ---------- */
+/* 扫描 */
 async function scan(){
   const host = $('inHost').value.trim();
-  if (!host){ log('请输入目标 IP 或域名'); return; }
-  $('btnScan').disabled = true;
-  $('scanTxt').textContent = '扫描中…';
-  $('scanbar').classList.add('on');
-  $('scanBarFill').style.width = '2%';
+  if (!host) return log('请输入目标 IP 或域名');
+  $('btnScan').disabled = true; $('scanTxt').textContent = '扫描中…';
+  $('prog').classList.add('on'); $('progFill').style.width = '2%';
   $('scanHint').textContent = '正在全端口扫描 + 应用层复检…';
   log('scanning ' + host);
   const j = await post('/api/scan', {host});
-  if (!j.ok){
-    $('btnScan').disabled = false; $('scanTxt').textContent = '扫描端口';
-    log(j.msg);
-    return;
-  }
-  SCANNING = true;
-  waitScan();
+  if (!j.ok){ $('btnScan').disabled = false; $('scanTxt').textContent = '扫描'; return log(j.msg); }
+  SCANNING = true; waitScan();
 }
 async function waitScan(){
   if (!SCANNING) return;
   const s = await api('/api/status');
-  $('scanBarFill').style.width = (s.scan_progress || 0) + '%';
+  $('progFill').style.width = (s.scan_progress || 0) + '%';
   $('scanMeta').textContent = (s.scan_progress || 0) + '%';
-  if (s.scan_status === 'scanning'){ setTimeout(waitScan, 700); return; }
-  SCANNING = false;
-  $('btnScan').disabled = false;
-  $('scanTxt').textContent = '扫描端口';
+  if (s.scan_status === 'scanning') return setTimeout(waitScan, 700);
+  SCANNING = false; $('btnScan').disabled = false; $('scanTxt').textContent = '扫描';
   if (s.scan_status === 'error'){
-    $('scanbar').classList.remove('on');
+    $('prog').classList.remove('on');
     $('scanHint').textContent = '扫描失败：' + (s.scan_status_msg || '未知错误');
-    log($('scanHint').textContent);
-    return;
+    return log($('scanHint').textContent);
   }
-  SCAN = s.scan_ports || [];
-  FP = s.fingerprints || {};
-  ATK = s.attack_ports || [];
-  LAST_SIG = SCAN.join(',') + '|' + Object.keys(FP).length + '|' + (s.scan_ip || '');
-  $('scanBarFill').style.width = '100%';
+  SCAN = s.scan_ports || []; FP = s.fingerprints || {}; ATK = s.attack_ports || [];
+  SIG = SCAN.join(',') + '|' + Object.keys(FP).length + '|' + (s.scan_ip || '');
+  $('progFill').style.width = '100%';
   $('scanHint').textContent = `扫描完成 · 真实开放 ${SCAN.length} 个端口` + (s.scan_ip ? ' · ' + s.scan_ip : '');
   renderPorts();
   log('done. ' + (SCAN.length ? SCAN.join(', ') : '无真实开放端口'));
-  setTimeout(() => $('scanbar').classList.remove('on'), 900);
+  setTimeout(() => $('prog').classList.remove('on'), 900);
 }
 
-/* ---------- 启停 ---------- */
+/* 启停 */
 async function start(){
   const host = $('inHost').value.trim();
   if (!host) return log('请输入目标');
@@ -423,33 +332,23 @@ async function start(){
   log(JSON.stringify(await api('/api/start')));
   refresh();
 }
-async function stop(){
-  log(JSON.stringify(await api('/api/stop')));
-  refresh();
-}
-async function probe(){
-  log('probing…');
-  await api('/api/probe');
-  PROBED = true;
-  refresh();
-}
+async function stop(){ log(JSON.stringify(await api('/api/stop'))); refresh(); }
+async function probe(){ log('probing…'); await api('/api/probe'); PROBED = true; refresh(); }
 
-/* ---------- 状态 ---------- */
+/* 状态 */
 function setRun(run){
-  RUNNING = !!run;
+  RUN = !!run;
   $('led').className = 'led' + (run ? ' run' : '');
   $('big').textContent = run ? 'ATTACKING' : 'IDLE';
   $('big').className = 'big' + (run ? ' run' : '');
-  $('stateBadge').className = 'state' + (run ? ' run' : '');
+  $('stateBadge').className = 'badge' + (run ? ' run' : '');
   $('stateTxt').textContent = run ? 'ATTACKING' : 'IDLE';
-  $('bar').className = 'bar' + (run ? ' run' : '');
-  $('btnStart').disabled = run;
-  $('btnStop').disabled = !run;
+  $('btnStart').disabled = run; $('btnStop').disabled = !run;
 }
 function renderProbes(p){
-  const keys = Object.keys(p || {}).sort((a, b) => a - b);
+  const keys = Object.keys(p || {}).sort((a,b) => a-b);
   $('probes').innerHTML = keys.length
-    ? keys.map(k => `<div class="pline"><span class="pp">${k}</span><span class="pf">${esc(p[k])}</span></div>`).join('')
+    ? keys.map(k => `<div class="pline"><b>${k}</b><span>${esc(p[k])}</span></div>`).join('')
     : '<div class="pempty">无响应</div>';
 }
 async function refresh(){
@@ -459,13 +358,12 @@ async function refresh(){
     setRun(s.running);
     $('uptime').textContent = s.uptime + 's';
     $('proxyCount').textContent = (s.proxy_count != null ? s.proxy_count : '—') + ' 个';
-    $('proxyMode').textContent = (s.proxy_count > 0 ? '轮询 100%' : '池空·待抓取');
+    $('proxyMode').textContent = s.proxy_count > 0 ? '轮询 100%' : '池空·待抓取';
     $('geoIp').textContent = s.scan_ip || '—';
     if (!SCANNING && s.scan_ports && s.scan_ports.length && s.scan_status === 'done'){
       const sig = s.scan_ports.join(',') + '|' + Object.keys(s.fingerprints || {}).length + '|' + (s.scan_ip || '');
-      if (sig !== LAST_SIG){
-        LAST_SIG = sig;
-        SCAN = s.scan_ports; FP = s.fingerprints || {}; ATK = s.attack_ports || [];
+      if (sig !== SIG){
+        SIG = sig; SCAN = s.scan_ports; FP = s.fingerprints || {}; ATK = s.attack_ports || [];
         $('scanMeta').textContent = '100%';
         $('scanHint').textContent = `上次扫描 · 真实开放 ${SCAN.length} 个端口` + (s.scan_ip ? ' · ' + s.scan_ip : '');
         renderPorts();
@@ -476,7 +374,7 @@ async function refresh(){
 }
 function log(t){ $('msg').textContent = typeof t === 'string' ? t : JSON.stringify(t); }
 
-/* ---------- 地图 ---------- */
+/* 地图 */
 function project(lon, lat){ return [(lon + 180) / 360 * CW, (90 - lat) / 180 * CH]; }
 async function loadWorld(){
   try{ WORLD = await (await fetch('/static/world.json')).json(); BASE = null; drawMap(); }catch(e){}
@@ -484,82 +382,79 @@ async function loadWorld(){
 function buildBase(){
   const dpr = devicePixelRatio || 1, off = document.createElement('canvas');
   off.width = CW * dpr; off.height = CH * dpr;
-  const c = off.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  c.fillStyle = '#040c13'; c.fillRect(0, 0, CW, CH);
-  c.strokeStyle = 'rgba(0,229,255,.06)';
-  for (let i = 0; i <= 12; i++){ c.beginPath(); c.moveTo(i * CW / 12, 0); c.lineTo(i * CW / 12, CH); c.stroke(); }
-  for (let j = 0; j <= 6; j++){ c.beginPath(); c.moveTo(0, j * CH / 6); c.lineTo(CW, j * CH / 6); c.stroke(); }
+  const c = off.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  c.fillStyle = '#050a12'; c.fillRect(0,0,CW,CH);
+  c.strokeStyle = 'rgba(37,208,255,.05)';
+  for (let i = 0; i <= 12; i++){ c.beginPath(); c.moveTo(i*CW/12,0); c.lineTo(i*CW/12,CH); c.stroke(); }
+  for (let j = 0; j <= 6; j++){ c.beginPath(); c.moveTo(0,j*CH/6); c.lineTo(CW,j*CH/6); c.stroke(); }
   if (WORLD && WORLD.features){
     for (const f of WORLD.features){
       const g = f.geometry; if (!g) continue;
       const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
       for (const poly of polys) for (const ring of poly){
         c.beginPath();
-        ring.forEach((pt, i) => { const [x, y] = project(pt[0], pt[1]); i ? c.lineTo(x, y) : c.moveTo(x, y); });
+        ring.forEach((pt,i) => { const [x,y] = project(pt[0],pt[1]); i ? c.lineTo(x,y) : c.moveTo(x,y); });
         c.closePath();
-        c.fillStyle = 'rgba(0,229,255,.045)'; c.fill();
-        c.strokeStyle = 'rgba(0,229,255,.36)'; c.lineWidth = .6; c.stroke();
+        c.fillStyle = 'rgba(37,208,255,.05)'; c.fill();
+        c.strokeStyle = 'rgba(37,208,255,.3)'; c.lineWidth = .6; c.stroke();
       }
     }
   }
   return off;
 }
 function drawAim(ctx, o, t, color, sec){
-  const [x1, y1] = project(o.lon, o.lat), [x2, y2] = project(t.lon, t.lat);
-  const L = Math.hypot(x2 - x1, y2 - y1) || 1;
-  const cpx = (x1 + x2) / 2 - (y2 - y1) / L * L * .2, cpy = (y1 + y2) / 2 + (x2 - x1) / L * L * .2;
-  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.shadowColor = color; ctx.shadowBlur = 10;
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cpx, cpy, x2, y2); ctx.stroke();
-  const a = .42, tx = x2 - cpx, ty = y2 - cpy, tl = Math.hypot(tx, ty) || 1;
-  const ux = tx / tl, uy = ty / tl, al = 12;
-  ctx.beginPath(); ctx.moveTo(x2, y2);
-  ctx.lineTo(x2 - (ux * Math.cos(a) - uy * Math.sin(a)) * al, y2 - (uy * Math.cos(a) + ux * Math.sin(a)) * al);
-  ctx.lineTo(x2 - (ux * Math.cos(a) + uy * Math.sin(a)) * al, y2 - (uy * Math.cos(a) - ux * Math.sin(a)) * al);
+  const [x1,y1] = project(o.lon,o.lat), [x2,y2] = project(t.lon,t.lat);
+  const L = Math.hypot(x2-x1,y2-y1) || 1;
+  const cpx = (x1+x2)/2 - (y2-y1)/L*L*.2, cpy = (y1+y2)/2 + (x2-x1)/L*L*.2;
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.shadowColor = color; ctx.shadowBlur = 9;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.quadraticCurveTo(cpx,cpy,x2,y2); ctx.stroke();
+  const a = .42, tx = x2-cpx, ty = y2-cpy, tl = Math.hypot(tx,ty) || 1;
+  const ux = tx/tl, uy = ty/tl, al = 11;
+  ctx.beginPath(); ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-(ux*Math.cos(a)-uy*Math.sin(a))*al, y2-(uy*Math.cos(a)+ux*Math.sin(a))*al);
+  ctx.lineTo(x2-(ux*Math.cos(a)+uy*Math.sin(a))*al, y2-(uy*Math.cos(a)-ux*Math.sin(a))*al);
   ctx.closePath(); ctx.fillStyle = color; ctx.fill();
-  for (let k = 0; k < 4; k++){
-    const f = (sec * .35 + k / 4) % 1, q = 1 - f;
-    const px = q * q * x1 + 2 * q * f * cpx + f * f * x2, py = q * q * y1 + 2 * q * f * cpy + f * f * y2;
-    ctx.globalAlpha = .9 * (1 - Math.abs(f - .5) * 1.6);
-    ctx.beginPath(); ctx.arc(px, py, 2.4, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+  for (let k = 0; k < 3; k++){
+    const f = (sec*.35 + k/3) % 1, q = 1-f;
+    const px = q*q*x1 + 2*q*f*cpx + f*f*x2, py = q*q*y1 + 2*q*f*cpy + f*f*y2;
+    ctx.globalAlpha = .85*(1-Math.abs(f-.5)*1.6);
+    ctx.beginPath(); ctx.arc(px,py,2.2,0,7); ctx.fillStyle = '#fff'; ctx.fill();
   }
   ctx.restore();
 }
 function drawDot(ctx, pt, color, r, sec, label){
-  const [x, y] = project(pt.lon, pt.lat), pulse = 1 + .22 * Math.sin(sec * 3.2);
-  for (let k = 3; k >= 1; k--){ ctx.beginPath(); ctx.arc(x, y, r * k * pulse, 0, 7); ctx.fillStyle = color; ctx.globalAlpha = .14 / k; ctx.fill(); }
+  const [x,y] = project(pt.lon,pt.lat), pulse = 1 + .2*Math.sin(sec*3.2);
+  for (let k = 3; k >= 1; k--){ ctx.beginPath(); ctx.arc(x,y,r*k*pulse,0,7); ctx.fillStyle = color; ctx.globalAlpha = .13/k; ctx.fill(); }
   ctx.globalAlpha = 1;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 16; ctx.fill(); ctx.shadowBlur = 0;
-  ctx.beginPath(); ctx.arc(x, y, r * .42, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
-  if (label){ ctx.font = '10px ui-monospace,monospace'; ctx.fillStyle = color; ctx.fillText(label, x + r + 5, y + 3); }
+  ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 14; ctx.fill(); ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.arc(x,y,r*.42,0,7); ctx.fillStyle = '#fff'; ctx.fill();
+  if (label){ ctx.font = '10px ui-monospace,monospace'; ctx.fillStyle = color; ctx.fillText(label, x+r+5, y+3); }
 }
 function drawMap(){
   const cv = $('mapcv'), dpr = devicePixelRatio || 1;
-  if (cv.width !== CW * dpr){ cv.width = CW * dpr; cv.height = CH * dpr; }
+  if (cv.width !== CW*dpr){ cv.width = CW*dpr; cv.height = CH*dpr; }
   const ctx = cv.getContext('2d');
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height);
   if (!BASE) BASE = buildBase();
-  ctx.drawImage(BASE, 0, 0);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const t = performance.now() / 1000;
-  if (RUNNING && TARGET){
-    PROXYGEO.forEach((pg, i) => {
+  ctx.drawImage(BASE,0,0);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const t = performance.now()/1000;
+  if (RUN && TARGET){
+    PROXYGEO.forEach((pg,i) => {
       if (pg.lat === undefined) return;
-      drawAim(ctx, pg, TARGET, 'rgba(255,176,32,.45)', t + i * .13);
-      drawDot(ctx, pg, '#ffb020', 3, t + i * .2, pg.city || '');
+      drawAim(ctx, pg, TARGET, 'rgba(255,176,32,.42)', t + i*.13);
+      drawDot(ctx, pg, '#ffb020', 3, t + i*.2, pg.city || '');
     });
-    if (ORIGIN && ORIGIN.lat !== undefined){
-      drawAim(ctx, ORIGIN, TARGET, '#ff2e88', t);
-      drawDot(ctx, ORIGIN, '#00e5ff', 4, t, '本机');
-    }
+    if (ORIGIN && ORIGIN.lat !== undefined){ drawAim(ctx, ORIGIN, TARGET, '#ff2e88', t); drawDot(ctx, ORIGIN, '#25d0ff', 4, t, '本机'); }
   }
   if (TARGET && TARGET.lat !== undefined){
     drawDot(ctx, TARGET, '#ff2e88', 5, t, TARGET.city || TARGET.query || '目标');
-    const [tx, ty] = project(TARGET.lon, TARGET.lat), r = 16 + 5 * Math.sin(t * 2);
-    ctx.save(); ctx.strokeStyle = 'rgba(255,46,136,.85)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(tx, ty, r, 0, 7); ctx.stroke();
+    const [tx,ty] = project(TARGET.lon,TARGET.lat), r = 15 + 4*Math.sin(t*2);
+    ctx.save(); ctx.strokeStyle = 'rgba(255,46,136,.8)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(tx,ty,r,0,7); ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(tx - r - 6, ty); ctx.lineTo(tx - r + 4, ty); ctx.moveTo(tx + r - 4, ty); ctx.lineTo(tx + r + 6, ty);
-    ctx.moveTo(tx, ty - r - 6); ctx.lineTo(tx, ty - r + 4); ctx.moveTo(tx, ty + r - 4); ctx.lineTo(tx, ty + r + 6);
+    ctx.moveTo(tx-r-6,ty); ctx.lineTo(tx-r+4,ty); ctx.moveTo(tx+r-4,ty); ctx.lineTo(tx+r+6,ty);
+    ctx.moveTo(tx,ty-r-6); ctx.lineTo(tx,ty-r+4); ctx.moveTo(tx,ty+r-4); ctx.lineTo(tx,ty+r+6);
     ctx.stroke(); ctx.restore();
   }
 }
@@ -568,27 +463,28 @@ async function updateMap(){
   try{
     if (!ORIGIN || ORIGIN.lat === undefined){
       const lg = await api('/api/localgeo');
-      if (lg && lg.lat !== undefined){ ORIGIN = lg; $('geoMeta').textContent = (ORIGIN.isp || '').slice(0, 24); }
+      if (lg && lg.lat !== undefined){ ORIGIN = lg; $('geoMeta').textContent = (ORIGIN.isp || '').slice(0,24); }
     }
     if (!PROXYGEO.length){ const pg = await api('/api/proxygeo'); if (pg && pg.list) PROXYGEO = pg.list; }
     if (host){
       const g = await api('/api/geo?host=' + encodeURIComponent(host));
-      if (g && g.lat !== undefined){ TARGET = g; $('geoCity').textContent = [g.city, g.country].filter(Boolean).join(' · ') || '—'; }
+      if (g && g.lat !== undefined){ TARGET = g; $('geoCity').textContent = [g.city,g.country].filter(Boolean).join(' · ') || '—'; }
       const v = await api('/api/vital?host=' + encodeURIComponent(host));
       $('vitalTxt').textContent = v.alive ? '● 存活' : (v.alive === false ? '● 无响应' : '—');
-      $('vitalTxt').style.color = v.alive ? 'var(--green)' : (v.alive === false ? 'var(--red)' : '');
+      $('vitalTxt').style.color = v.alive ? 'var(--gr)' : (v.alive === false ? 'var(--rd)' : '');
       $('vitalLat').textContent = v.latency ? v.latency + 'ms' : '—';
     }
     drawMap();
   }catch(e){}
 }
 
-/* ---------- 启动 ---------- */
+/* 启动 */
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => switchTab(t.dataset.tab));
 $('inHost').addEventListener('input', () => { $('termHost').textContent = $('inHost').value.trim() || '—'; });
 loadMethods(); loadWorld(); setRun(false);
 refresh(); updateMap();
 setInterval(refresh, 3000);
-setInterval(() => { if (RUNNING) drawMap(); }, 800);
+setInterval(() => { if (RUN) drawMap(); }, 800);
 setInterval(updateMap, 6000);
 </script>
 </body>

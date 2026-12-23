@@ -4,8 +4,22 @@
 
 ## 一键远程安装
 
+**官方源（GitHub）**
+
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
+```
+
+**加速渠道（国内镜像）**
+
+```bash
+bash <(curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
+```
+
+备用加速：
+
+```bash
+bash <(curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
 ```
 
 或：
@@ -27,6 +41,12 @@ APP_DIR=/root/ddos_cc WEB_PORT=8899 SKIP_POOL=1 \
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh | bash -s uninstall
+```
+
+加速渠道：
+
+```bash
+curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh | bash -s uninstall
 ```
 
 卸载会停掉面板 / 攻击进程 / 代理池守护，并删除 `APP_DIR`（默认 `/root/ddos_cc`）。
