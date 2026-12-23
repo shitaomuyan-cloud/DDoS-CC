@@ -565,20 +565,22 @@ async function proxyFetch(){
   log('开始抓取代理池（全源抓取 + 逐条可用性验证）…');
   const r = await api('/api/proxy_fetch');
   log(JSON.stringify(r));
-  let tries = 0;
   clearInterval(PF_TIMER);
   PF_TIMER = setInterval(async () => {
-    tries++;
     try {
       const st = await api('/api/proxy_status');
-      if (st && st.log) log(st.log);
-      if (tries > 40){
-        clearInterval(PF_TIMER);
+      if (st && st.progress) log(st.log || st.progress);
+      if (!st || !st.running){
+        clearInterval(PF_TIMER); PF_TIMER = null;
         btn.disabled = false; btn.textContent = '抓取代理池';
-        log('抓取完成，已选 可用代理 ' + (st && st.proxy_count || '?') + ' 条');
+        // 完成：立刻刷新池数量 + 地图代理点
+        PROXYGEO = [];
+        await refresh();
+        await updateMap();
+        log('抓取完成，当前代理池 ' + (st && st.proxy_count || '?') + ' 条（已更新显示）');
       }
     } catch(e){}
-  }, 30000);
+  }, 5000);
 }
 
 /* ---------------- 地图 ---------------- */

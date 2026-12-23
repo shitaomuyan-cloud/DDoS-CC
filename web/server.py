@@ -525,6 +525,12 @@ def start_pool_clean():
 
 def start_proxy_fetch():
     """手动抓取代理池：拉全部源 → 逐条真实可用性验证 → 只把可用的写进池。"""
+    try:
+        with open(os.path.join(ROOT, "proxy_fetch.log"), "w") as f:
+            f.write(f"[fetch] start {time.strftime('%F %T')}\n")
+    except Exception:
+        pass
+
     def _job():
         try:
             subprocess.run(["python3", os.path.join(ROOT, "proxy_pool.py"), "600"],
@@ -621,7 +627,27 @@ class H(BaseHTTPRequestHandler):
             start_proxy_fetch()
             return self._json({"ok": True, "msg": "已开始抓取代理池（后台验证，只保留可用）", "proxy_count": proxy_count()})
         if p == "/api/proxy_status":
-            return self._json({"proxy_count": proxy_count(), "log": _tail(os.path.join(ROOT, "proxy_fetch.log"), 3)})
+            running = False
+            for pid in subprocess.run(["pgrep", "-f", "proxy_pool.py"], capture_output=True, text=True).stdout.split():
+                try:
+                    comm = open(f"/proc/{pid}/comm").read().strip()
+                except Exception:
+                    continue
+                if comm == "python3":
+                    running = True
+                    break
+            log_path = os.path.join(ROOT, "proxy_fetch.log")
+            lines = []
+            try:
+                lines = open(log_path).read().splitlines()
+            except Exception:
+                pass
+            return self._json({
+                "running": running,
+                "proxy_count": proxy_count(),
+                "progress": lines[-1] if lines else "",
+                "log": "\n".join(lines[-3:]),
+            })
         if p == "/api/recommend":
             if not STATE.get("recommend"):
                 refresh_recommend()
