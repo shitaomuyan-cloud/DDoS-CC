@@ -53,7 +53,7 @@ def masscan_scan(ip, rate=6000, timeout=150):
 
 
 def nmap_scan(ip, timeout=180):
-    out = _run(["nmap", "-Pn", "-sT", "-p1-65535", "--min-rate", "2000", "-T4", "-n", ip], timeout)
+    out = _run(["nmap", "-Pn", "-sT", "-p1-65535", "--min-rate", "3000", "-T4", "-n", "--open", ip], timeout)
     ports = set()
     for line in out.splitlines():
         m = re.match(r"^(\d+)/tcp\s+open", line.strip())
@@ -98,6 +98,19 @@ def _one_probe(ip, port, timeout):
         data = b""
         if port in BANNER_PORTS:
             data = _recv(s, timeout)
+        if not data:
+            probes = {
+                21: b"USER anonymous\r\n", 25: b"EHLO x\r\n", 110: b"USER x\r\n",
+                143: b"a SELECT INBOX\r\n", 993: None, 445: None, 3389: None,
+                3306: None, 5432: None, 27017: None,
+            }
+            pb = probes.get(port, b"")
+            if pb:
+                try:
+                    s.sendall(pb)
+                except Exception:
+                    pass
+                data = _recv(s, timeout)
         if not data:
             try:
                 s.sendall((f"GET / HTTP/1.1\r\nHost: {ip}\r\nConnection: close\r\n\r\n").encode())

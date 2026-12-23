@@ -134,17 +134,19 @@ label{display:block;font-size:10px;letter-spacing:1.7px;color:var(--dim2);margin
   padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.03);
   color:var(--dim);cursor:pointer;transition:.15s;user-select:none}
 .check.sm{margin-left:8px}
-.check i{width:11px;height:11px;border-radius:3px;border:1px solid var(--line2);display:inline-block;
-  position:relative;transition:.15s;flex:0 0 auto}
+.check i{width:11px;height:11px;border-radius:3px;border:1px solid var(--line2);display:inline-flex;
+  align-items:center;justify-content:center;position:relative;transition:.15s;flex:0 0 auto}
 .check i::after{display:none}
-.check.on i::after{content:"";display:block;position:absolute;left:3px;top:0.5px;width:5px;height:2.5px;
-  border-left:1.6px solid #04140c;border-bottom:1.6px solid #04140c;transform:rotate(-45deg)}
+.check.on i::after{content:"";display:block;position:absolute;left:50%;top:50%;width:5px;height:2.5px;
+  border-left:1.6px solid #04140c;border-bottom:1.6px solid #04140c;
+  transform:translate(-50%,-60%) rotate(-45deg)}
 .check:hover{border-color:var(--line2);color:var(--cyan)}
 .check.on{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(47,251,158,.08)}
 .check.on i{background:var(--green);border-color:var(--green)}
 .m{position:relative}
-.m .px{position:absolute;right:4px;top:3px;font-style:normal;font-size:8px;font-weight:700;line-height:1;
-  color:#0b1a12;background:var(--green);border-radius:3px;padding:1px 3px;opacity:.9}
+.m .px{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-style:normal;font-size:8px;
+  font-weight:700;line-height:1;color:#0b1a12;background:var(--green);border-radius:3px;
+  width:12px;height:12px;display:flex;align-items:center;justify-content:center;opacity:.95}
 .pxn{margin-top:2px;font-size:9.5px;color:var(--dim2);line-height:1.5}
 .mdesc{margin-top:11px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.02);border:1px dashed var(--line);
   font-size:10.5px;line-height:1.6;color:var(--dim);min-height:36px}
@@ -314,6 +316,8 @@ let SCAN = [], ATK = [], FP = {}, SIG = '';
 let RUN = false, SCANNING = false, PROBED = false;
 let WORLD = null, BASE = null, ORIGIN = null, TARGET = null, PROXYGEO = [];
 let REC_LIST = [], REC_WHY = '', REC_DONE = '';
+let PAGE_SCANNED = false;   // 本次页面会话里是否点过扫描（刷新后为 false）
+let PAGE_TARGET = '';
 
 /* ---------------- 2D 动态背景 ---------------- */
 const bg = $('bg2d'), bctx = bg.getContext('2d');
@@ -474,6 +478,7 @@ async function waitScan(){
     return log($('scanHint').textContent);
   }
   SCAN = s.scan_ports || []; FP = s.fingerprints || {}; ATK = s.attack_ports || [];
+  PAGE_SCANNED = true;
   SIG = SCAN.join(',') + '|' + Object.keys(FP).length + '|' + (s.scan_ip || '');
   $('progFill').style.width = '100%';
   $('scanHint').textContent = `扫描完成 · 真实开放 ${SCAN.length} 个端口` + (s.scan_ip ? ' · ' + s.scan_ip : '');
@@ -523,18 +528,18 @@ function renderProbes(p){
 async function refresh(){
   try{
     const s = await api('/api/status');
-    $('termHost').textContent = $('inHost').value.trim() || s.target || '—';
+    $('termHost').textContent = $('inHost').value.trim() || PAGE_TARGET || '—';
     setRun(s.running);
     $('uptime').textContent = s.uptime + 's';
     $('proxyCount').textContent = (s.proxy_count != null ? s.proxy_count : '—') + ' 个';
     $('proxyMode').textContent = s.proxy_count > 0 ? '轮询 100%' : '池空·待抓取';
     $('geoIp').textContent = s.scan_ip || '—';
-    if (!SCANNING && s.scan_ports && s.scan_ports.length && s.scan_status === 'done'){
+    if (!SCANNING && PAGE_SCANNED && s.scan_ports && s.scan_ports.length && s.scan_status === 'done'){
       const sig = s.scan_ports.join(',') + '|' + Object.keys(s.fingerprints || {}).length + '|' + (s.scan_ip || '');
       if (sig !== SIG){
         SIG = sig; SCAN = s.scan_ports; FP = s.fingerprints || {}; ATK = s.attack_ports || [];
         $('scanMeta').textContent = '100%';
-        $('scanHint').textContent = `上次扫描 · 真实开放 ${SCAN.length} 个端口` + (s.scan_ip ? ' · ' + s.scan_ip : '');
+        $('scanHint').textContent = `扫描完成 · 真实开放 ${SCAN.length} 个端口` + (s.scan_ip ? ' · ' + s.scan_ip : '');
         renderPorts();
       }
     }
@@ -638,7 +643,7 @@ function drawMap(){
   }
 }
 async function updateMap(){
-  const host = $('inHost').value.trim();
+  const host = PAGE_TARGET;
   try{
     if (!ORIGIN || ORIGIN.lat === undefined){
       const lg = await api('/api/localgeo');
@@ -658,11 +663,15 @@ async function updateMap(){
 }
 
 /* ---------------- 启动 ---------------- */
-$('inHost').addEventListener('input', () => { $('termHost').textContent = $('inHost').value.trim() || '—'; });
+$('inHost').addEventListener('input', () => {
+  PAGE_TARGET = $('inHost').value.trim();
+  $('termHost').textContent = PAGE_TARGET || '—';
+});
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => switchTab(t.dataset.tab));
 initBg(); requestAnimationFrame(drawBg);
 loadMethods(); loadWorld(); setRun(false);
-refresh(); updateMap();
+SCAN = []; ATK = []; FP = {}; SIG = ''; PAGE_SCANNED = false; PAGE_TARGET = '';
+renderPorts(); refresh();
 
 /* 地图平滑动画：60fps 重绘，但只在攻击中或需要时 */
 let mapRaf = 0, lastMapT = 0;
@@ -674,6 +683,7 @@ requestAnimationFrame(mapLoop);
 
 setInterval(refresh, 3000);
 setInterval(updateMap, 6000);
+updateMap();
 </script>
 </body>
 </html>
