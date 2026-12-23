@@ -24,86 +24,53 @@
 
 ## ✦ 特性
 
-<table>
-<tr>
-<td width="50%">
-
 **🔍 真端口扫描**
+
 - masscan 全端口 SYN + nmap 兜底
 - 应用层复检（banner / TLS / HTTP 状态行 / redis / memcached）
 - 过滤网关空转 502 假阳性，只留真正响应
 
-</td>
-<td width="50%">
-
 **⚡ 23 种攻击向量**
+
 - L4 传输层 12 种 · L7 应用层 5 种 · CC 6 种
 - 协程并发，**不限并发数**（协程数 = 代理池大小）
 - 自动推荐：按开放端口 + 指纹打分
 
-</td>
-</tr>
-<tr>
-<td>
-
 **🌐 代理池**
+
 - 78 个公开源抓取 → TCP 预检 → 应用层验证
 - 手动抓取与旧池复验合并，死代理自动剔除
 - 每 3 分钟自动检测清理
 - HTTP / CC 类 100% 走代理，池空才直连
 
-</td>
-<td>
-
 **🗺 2D 动态态势**
+
 - Canvas 2D 粒子背景 + 世界地图
 - 每个代理点都有曲线连向目标，流光点沿贝塞尔曲线流动
 - 攻击时 12fps 节流，避免卡顿
 - 双击地图全屏
 
-</td>
-</tr>
-</table>
-
 ---
 
 ## 🚀 一键安装
 
-<table width="100%" style="table-layout:fixed;word-break:break-all">
-<tr>
-<td width="100%">
-
 **🌍 国外服务器 · 官方源**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
+curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh | bash
 ```
-
-</td>
-</tr>
-<tr>
-<td width="100%">
 
 **🇨🇳 国内服务器 · 加速渠道**
 
 ```bash
-bash <(curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
+curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh | bash
 ```
-
-</td>
-</tr>
-<tr>
-<td width="100%">
 
 **⚡ 备用加速**
 
 ```bash
-bash <(curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
+curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh | bash
 ```
-
-</td>
-</tr>
-</table>
 
 > 三个源脚本内部自动切换，任一个通就用。安装完打开 `http://<服务器IP>:8899`。
 
