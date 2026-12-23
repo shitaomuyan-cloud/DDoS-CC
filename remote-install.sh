@@ -4,8 +4,7 @@
 # 安装：
 #   bash <(curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh)
 #
-# 卸载（一条命令）：
-#   curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/main/remote-install.sh | bash -s uninstall
+# 本地卸载：bash /root/ddos_cc/uninstall.sh
 #
 # 可选环境变量：
 #   APP_DIR=/root/ddos_cc  WEB_PORT=8899  SKIP_POOL=1  BRANCH=main  REPO=shitaomuyan-cloud/DDoS-CC
@@ -51,35 +50,6 @@ pick_base() {
 
 say(){ printf '  %s\n' "$*"; }
 
-# ---------------- 卸载 ----------------
-if [ "$ACTION" = "uninstall" ]; then
-  echo "==> 卸载 $APP_DIR"
-  case "$(readlink -f "$APP_DIR" 2>/dev/null || echo "$APP_DIR")" in
-    /|/root|/home|/usr|/etc|/var|/opt|/tmp) echo "拒绝卸载系统目录: $APP_DIR"; exit 1 ;;
-  esac
-  pkill -9 -f "python3 .*[a]ttack_runner[.]py" 2>/dev/null && say "attack_runner 已停止" || true
-  pkill -9 -f "[h]ping3.*--flood" 2>/dev/null && say "hping3 洪泛已停止" || true
-  for pat in "pool_daemon[.]sh" "pool_refresh[.]sh"; do
-    pkill -9 -f "bash .*$pat" 2>/dev/null && say "已停止 $pat" || true
-  done
-  pkill -9 -f "proxy_pool[.]py" 2>/dev/null && say "proxy_pool 已停止" || true
-  PIDS="$(pgrep -f "python3 web/[s]erver.py" 2>/dev/null || true)"
-  if [ -n "$PIDS" ]; then
-    kill -9 $PIDS 2>/dev/null && say "web server 已停止 (pid: $PIDS)"
-    sleep 1
-  fi
-  if pgrep -f "python3 web/[s]erver.py" >/dev/null 2>&1; then
-    echo "  [失败] web server 未退出"; exit 1
-  fi
-  [ -d "$APP_DIR" ] && rm -rf -- "$APP_DIR"
-  [ -e "$APP_DIR" ] && { echo "  [失败] $APP_DIR 仍存在"; exit 1; }
-  if curl -s --max-time 2 "http://127.0.0.1:$WEB_PORT/api/status" >/dev/null 2>&1; then
-    echo "  [警告] 端口 $WEB_PORT 仍有面板响应"; exit 1
-  fi
-  echo "==> 卸载完成 ✅"
-  exit 0
-fi
-
 # ---------------- 安装 ----------------
 echo "==> DDOS+CC 远程安装"
 echo "    仓库: $REPO ($BRANCH)"
@@ -105,7 +75,7 @@ if [ -z "$SRC" ]; then
   echo "==> 源码包不可用，改用逐文件下载 ($BASE)"
   SRC="$TMP/src"
   mkdir -p "$SRC/web/static"
-  for f in attack_runner.py proxy_pool.py scanner.py reflectors.txt pool_daemon.sh pool_refresh.sh \
+  for f in attack_runner.py proxy_pool.py scanner.py reflectors.txt pool_daemon.sh pool_refresh.sh uninstall.sh \
            README.md LICENSE proxy_pool.txt proxy_pool.json web/server.py web/static/index.html web/static/world.json; do
     curl -fsSL --retry 3 --connect-timeout 15 -o "$SRC/$f" "$BASE/$f" || echo "  [跳过] $f"
   done
@@ -139,7 +109,7 @@ mkdir -p "$APP_DIR/web/static"
 install -m 644 "$SRC/attack_runner.py" "$SRC/scanner.py" "$SRC/proxy_pool.py" "$SRC/reflectors.txt" "$APP_DIR/"
 install -m 644 "$SRC/web/server.py" "$APP_DIR/web/"
 install -m 644 "$SRC/web/static/index.html" "$SRC/web/static/world.json" "$APP_DIR/web/static/"
-install -m 755 "$SRC/pool_daemon.sh" "$SRC/pool_refresh.sh" "$APP_DIR/"
+install -m 755 "$SRC/pool_daemon.sh" "$SRC/pool_refresh.sh" "$SRC/uninstall.sh" "$APP_DIR/"
 install -m 644 "$SRC/README.md" "$APP_DIR/" 2>/dev/null || true
 [ -f "$APP_DIR/proxy_pool.txt" ] || touch "$APP_DIR/proxy_pool.txt"
 [ -f "$SRC/proxy_pool.txt" ] && cp -n "$SRC/proxy_pool.txt" "$APP_DIR/proxy_pool.txt" 2>/dev/null || true
@@ -172,6 +142,6 @@ cat <<MSG
  安装完成 ✅
  目录      : $APP_DIR
  面板      : http://<服务器IP>:$WEB_PORT
- 卸载      : curl -fsSL https://raw.githubusercontent.com/$REPO/$BRANCH/remote-install.sh | bash -s uninstall
+ 卸载      : bash $APP_DIR/uninstall.sh
 =============================================
 MSG
