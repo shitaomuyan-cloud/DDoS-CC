@@ -200,9 +200,25 @@ async def main(conc=400):
     import random
     random.shuffle(cand)
     print(f"[pool] candidates={len(cand)} from {len(SOURCES)} sources", flush=True)
-
+    # 旧池单独记录（要逐个验证：可用的留下，不可用的删掉）
+    old_pool = set()
+    try:
+        with open(POOL_TXT) as f:
+            for line in f:
+                line = line.strip()
+                if ADDR_RE.match(line) and valid_addr(line):
+                    old_pool.add(line)
+    except Exception:
+        pass
+    print(f"[pool] old pool={len(old_pool)} -> will re-validate", flush=True)
+    # 先把旧池条目放最前面（要验证它们是否还活着）
+    if old_pool:
+        cand = [(p, "http") for p in old_pool] + [c for c in cand if c[0] not in old_pool]
     tested = cand[:MAX_TEST]
     alive_set = set()
+
+
+
     batch = 1000
     print(f"[pool] validating {len(tested)} proxies conc={conc}", flush=True)
     for i in range(0, len(tested), batch):
@@ -221,21 +237,17 @@ async def main(conc=400):
             with open(POOL_TXT + ".part", "w") as f:
                 f.write("\n".join(sorted(alive_set)))
     alive = sorted(alive_set)
-    # 只与本轮验证通过的结果一起写入：旧池里已失效的代理不保留（自动清除）
-    # 但若本轮几乎没验证出结果（上游抽风），保留旧池避免池子被清空
-    if len(alive) < 200:
-        try:
-            with open(POOL_TXT) as f:
-                prev = [l.strip() for l in f if ADDR_RE.match(l.strip()) and valid_addr(l.strip())]
-            alive = sorted(set(alive) | set(prev))
-        except Exception:
-            pass
+    # 兜底：如果验证几乎全失败（上游抽风），不要把旧池清空
+    if len(alive) < 200 and old_pool:
+        alive = sorted(set(alive) | old_pool)
     print(f"[pool] alive={len(alive)} tested={len(tested)} elapsed={int(time.time() - t0)}s", flush=True)
 
     with open(POOL_JSON, "w") as f:
         json.dump({"time": int(time.time()), "proxies": alive}, f)
-    with open(POOL_TXT, "w") as f:
-        f.write("\n".join(alive))
+    tmp = POOL_TXT + ".tmp"
+    with open(tmp, "w") as f:
+        f.write("\n".join(alive) + ("\n" if alive else ""))
+    os.replace(tmp, POOL_TXT)
     print(f"[pool] written {POOL_TXT} ({len(alive)} proxies)", flush=True)
     return alive
 

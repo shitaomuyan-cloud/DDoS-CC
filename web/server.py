@@ -856,16 +856,30 @@ class H(BaseHTTPRequestHandler):
         self._json({"ok": False, "msg": "unknown"}, 404)
 
 
+def _proxy_fetch_running():
+    for pid in subprocess.run(["pgrep", "-f", "proxy_pool.py"], capture_output=True, text=True).stdout.split():
+        try:
+            comm = open(f"/proc/{pid}/comm").read().strip()
+        except Exception:
+            continue
+        if comm == "python3":
+            return True
+    return False
+
+
 def _auto_pool_clean_loop():
     """后台定时检查：代理池里有连不上的代理就自动清理，只保留可用。"""
     while True:
         try:
-            time.sleep(int(os.environ.get("POOL_CLEAN_INTERVAL", "1800")))
+            time.sleep(int(os.environ.get("POOL_CLEAN_INTERVAL", "180")))
             log_path = os.path.join(ROOT, "proxy_clean.log")
             mtime = os.path.getmtime(log_path) if os.path.exists(log_path) else 0
-            if time.time() - mtime < 1500:
-                continue  # 刚清理过
+            if time.time() - mtime < 120:
+                continue  # 3 分钟内刚清理过
             if proxy_count() < 10:
+                continue
+            # 如果正在抓取，等下一轮
+            if _proxy_fetch_running():
                 continue
             start_pool_clean()
         except Exception:
