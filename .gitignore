@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.log
+*.pid
+.state.json
+proxy_pool.txt.part
+__pycache__
