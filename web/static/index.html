@@ -99,6 +99,13 @@ label{display:block;font-size:10px;letter-spacing:1.6px;color:var(--dim-2);margi
 .hint b{color:var(--green);font-weight:600}
 
 /* 攻击方式 */
+.recbar{display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(47,251,158,.28);
+  background:rgba(47,251,158,.06);font-size:10.5px;line-height:1.5;color:var(--dim);margin-bottom:10px}
+.recbar.on{display:flex}
+.recbar b{color:var(--green);font-weight:700;white-space:nowrap}
+.recbar span{min-width:0;word-break:break-all}
+.recbar i{font-style:normal;color:var(--dim-2);margin-left:auto;white-space:nowrap;cursor:pointer}
+.recbar i:hover{color:var(--cyan)}
 .tabs{display:flex;gap:4px;padding:3px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid var(--line);margin-bottom:10px}
 .tab{flex:1;text-align:center;padding:7px 4px;border-radius:8px;color:var(--dim);font-size:11px;cursor:pointer;user-select:none;transition:.15s}
 .tab:hover{color:var(--text)}
@@ -186,6 +193,7 @@ pre{margin:0;padding:11px 12px;border-radius:11px;border:1px solid var(--line);b
       <div class="card">
         <div class="hd"><span class="dot"></span><h2>攻击方式 Method</h2><span class="meta" id="mCount">未选</span></div>
         <div class="bd">
+          <div class="recbar" id="recbar"></div>
           <div class="tabs" id="tabs">
             <div class="tab on" data-tab="REC">推荐</div>
             <div class="tab" data-tab="L4">L4 传输层</div>
@@ -274,6 +282,22 @@ function renderMethods(){
   $('mCount').textContent = sel.length ? '已选 ' + sel.length + ' 种' : '未选';
   $('mdesc').innerHTML = sel.length ? sel.map(m => `<b>${esc(m.name)}</b> — ${esc(m.desc)}`).join('<br>') : '';
 }
+let REC_DONE = '';
+function renderRecommend(rec){
+  const bar = $('recbar');
+  if (!rec || !rec.methods || !rec.methods.length){ bar.className = 'recbar'; bar.innerHTML = ''; return; }
+  const names = rec.methods.map(id => { const m = METHODS.find(x => x.id === id); return m ? m.short : id; }).join(' / ');
+  bar.className = 'recbar on';
+  bar.innerHTML = `<b>自动推荐</b><span>${esc(names)} · ${esc(rec.reason || '')}</span><i onclick="applyRecommend()">应用</i>`;
+  window.__rec = rec;
+}
+function applyRecommend(){
+  const rec = window.__rec; if (!rec || !rec.methods || !rec.methods.length) return;
+  SEL = new Set(rec.methods);
+  renderMethods();
+  post('/api/methods', {methods:[...SEL]});
+  log('已应用推荐: ' + rec.methods.join(', '));
+}
 function switchTab(tab){
   TAB = tab;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
@@ -329,6 +353,14 @@ async function waitScan(){
   $('scanHint').textContent = `扫描完成 · 真实开放 ${SCAN.length} 个端口` + (s.scan_ip ? ' · ' + s.scan_ip : '');
   renderPorts();
   log('done. ' + (SCAN.length ? SCAN.join(', ') : '无真实开放端口'));
+  try{
+    const rec = await api('/api/recommend');
+    if (rec && rec.methods && rec.methods.length){
+      REC_DONE = rec.methods.join(',');
+      renderRecommend(rec);
+      if (!SEL.size) applyRecommend();
+    }
+  }catch(e){}
   setTimeout(() => $('prog').classList.remove('on'), 900);
 }
 
@@ -380,6 +412,10 @@ async function refresh(){
       }
     }
     if (PROBED) renderProbes(s.probe || {});
+    if (s.recommend && s.recommend.methods && s.recommend.methods.length){
+      const sig = s.recommend.methods.join(',');
+      if (sig !== REC_DONE){ REC_DONE = sig; renderRecommend(s.recommend); }
+    }
   }catch(e){}
 }
 function log(t){ $('msg').textContent = typeof t === 'string' ? t : JSON.stringify(t); }

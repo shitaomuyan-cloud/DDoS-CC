@@ -25,7 +25,7 @@ STATE = {
     "methods": [], "running": False, "started": 0, "probe": {},
     "vital": {}, "geo": {}, "localgeo": {}, "proxygeo": {},
     "scan_time": 0, "scan_progress": 0, "scan_bg": False, "scan_ip": "",
-    "scan_status": "idle",
+    "scan_status": "idle", "recommend": {},
 }
 LOCK = threading.Lock()
 
@@ -218,6 +218,7 @@ def do_scan_job(host):
         STATE["scan_time"] = int(time.time())
         STATE["attack_ports"] = [p for p in STATE["attack_ports"] if p in STATE["scan_ports"]]
         STATE["scan_status"] = "done"
+        refresh_recommend()
         save_state()
     except Exception as e:
         STATE["scan_status"] = "error"
@@ -330,6 +331,89 @@ def proxy_count():
         return 0
 
 
+# ---------------- 攻击方式自动推荐 ----------------
+def _port_kind(port, fp=""):
+    f = (fp or "").lower()
+    if "ssh" in f or port == 22:
+        return "ssh"
+    if "tls" in f or port in (443, 8443):
+        return "tls"
+    if "http" in f or port in (80, 8080, 8000, 8008, 8888, 9000, 9090, 3000, 5000):
+        return "http"
+    if port == 53:
+        return "dns"
+    if port == 123:
+        return "ntp"
+    if port == 6379:
+        return "redis"
+    if port == 3306:
+        return "mysql"
+    if port == 5432:
+        return "pgsql"
+    if port == 11211:
+        return "memcached"
+    return "other"
+
+
+def recommend_methods(ports, fingerprints):
+    """按目标真实开放端口推荐最合适的攻击方式，返回 {methods:[...], reason, scores}"""
+    scores = {}
+    def add(mid, n, why):
+        scores[mid] = scores.get(mid, 0) + n
+        scores.setdefault("_why", {})
+        scores["_why"].setdefault(mid, why)
+
+    kinds = {}
+    for p in ports or []:
+        k = _port_kind(int(p), (fingerprints or {}).get(str(p), ""))
+        kinds.setdefault(k, []).append(int(p))
+
+    has_http = bool(kinds.get("http") or kinds.get("tls"))
+    has_tls = bool(kinds.get("tls"))
+    has_ssh = bool(kinds.get("ssh"))
+
+    if has_tls:
+        add("h2", 92, "目标 443 开放 TLS，HTTP/2 快速重置最有效")
+        add("httpflood", 80, "HTTPS 端口可打 HTTP 洪水")
+        add("cch", 70, "TLS 端口可跑 CC 动态请求")
+        add("slowpost", 55, "TLS 端口可慢速 POST 占线程")
+        add("range", 50, "TLS 端口可 Range 放大")
+    if has_http:
+        add("httpflood", 88, "目标开放 HTTP 端口，HTTP 洪水直打后端")
+        add("cch", 86, "HTTP 端口可 CC 随机路径绕过缓存")
+        add("ccpost", 78, "HTTP 端口可 POST 表单打数据库")
+        add("ccua", 74, "HTTP 端口可 UA/Referer 轮换绕 WAF")
+        add("ccjson", 72, "HTTP 端口可 JSON 接口打计算")
+        add("cchead", 68, "HTTP 端口可大包头打 WAF 解析")
+        add("slowpost", 66, "HTTP 端口可慢速 POST")
+        add("slowread", 60, "HTTP 端口可慢速读取")
+        add("range", 58, "HTTP 端口可 Range 放大")
+    if has_ssh:
+        add("slow", 60, "22 端口可用 Slowloris 占连接")
+        add("syn", 55, "22 端口可 SYN 洪泛")
+        add("rst", 45, "22 端口可 RST 洪泛")
+    if kinds.get("dns") or kinds.get("ntp") or kinds.get("memcached"):
+        add("amp", 85, "目标有 DNS/NTP/memcached，反射放大收益高")
+    if any(k in kinds for k in ("redis", "mysql", "pgsql")):
+        add("udp", 55, "目标有数据库端口，UDP 洪泛可打协议栈")
+    if not scores or max(v for k, v in scores.items() if k != "_why") < 40:
+        add("syn", 70, "通用 TCP 端口：SYN 洪泛打连接队列")
+        add("udp", 55, "通用 UDP 洪泛打带宽")
+        add("httpflood", 50, "若为 HTTP 服务可试 HTTP 洪水")
+
+    why = scores.pop("_why", {})
+    ranked = sorted(scores.items(), key=lambda x: -x[1])
+    top = [m for m, _ in ranked[:3]]
+    reasons = [f"{m}（{why.get(m, '')}）" for m in top]
+    return {"methods": top, "reason": "；".join(reasons), "scores": dict(ranked)}
+
+
+def refresh_recommend():
+    r = recommend_methods(STATE.get("scan_ports") or [], STATE.get("fingerprints") or {})
+    STATE["recommend"] = r
+    return r
+
+
 # ---------------- 状态快照 ----------------
 def snapshot():
     live = _attack_alive()
@@ -349,6 +433,7 @@ def snapshot():
         "scan_ip": STATE.get("scan_ip", ""),
         "vital": STATE.get("vital", {}), "geo": STATE.get("geo", {}),
         "localgeo": STATE.get("localgeo", {}),
+        "recommend": STATE.get("recommend", {}),
     }
 
 
@@ -408,6 +493,10 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/probe":
             probe_target()
             return self._json(STATE["probe"])
+        if p == "/api/recommend":
+            if not STATE.get("recommend"):
+                refresh_recommend()
+            return self._json(STATE["recommend"])
         if p == "/api/start":
             return self._json(start_attack())
         if p == "/api/stop":
