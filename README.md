@@ -71,9 +71,7 @@
 
 <table>
 <tr>
-<th width="33%">🌍 国外服务器 · 官方源</th>
-<th width="33%">🇨🇳 国内服务器 · 加速渠道</th>
-<th width="34%">⚡ 备用加速</th>
+<th>🌍 国外服务器 · 官方源</th>
 </tr>
 <tr>
 <td>
@@ -83,6 +81,11 @@ bash <(curl -fsSL https://raw.githubusercontent.com/shitaomuyan-cloud/DDoS-CC/ma
 ```
 
 </td>
+</tr>
+<tr>
+<th>🇨🇳 国内服务器 · 加速渠道</th>
+</tr>
+<tr>
 <td>
 
 ```bash
@@ -90,6 +93,11 @@ bash <(curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/shitaomu
 ```
 
 </td>
+</tr>
+<tr>
+<th>⚡ 备用加速</th>
+</tr>
+<tr>
 <td>
 
 ```bash
