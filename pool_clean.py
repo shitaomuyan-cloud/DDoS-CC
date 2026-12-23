@@ -64,9 +64,20 @@ async def main():
             ok += [x for x in chunk if x]
             print(f"[clean] {min(i+1000, len(lines))}/{len(lines)} alive={len(ok)}", flush=True)
     kept = sorted(set(ok))
-    with open(POOL, "w") as f:
+    # 只有验证出足够多结果才写回（避免上游抽风把池子清空）
+    if len(kept) < max(50, int(len(lines) * 0.3)):
+        print(f"[clean] kept={len(kept)} too few (of {len(lines)}, need >=30%), skip write", flush=True)
+        return
+    try:
+        import shutil
+        shutil.copyfile(POOL, POOL + ".bak")   # 写前备份，可回滚
+    except Exception:
+        pass
+    tmp = POOL + ".tmp"
+    with open(tmp, "w") as f:
         f.write("\n".join(kept) + ("\n" if kept else ""))
-    print(f"[clean] kept {len(kept)} / {len(lines)}")
+    os.replace(tmp, POOL)     # 原子替换，不会出现半截文件
+    print(f"[clean] kept {len(kept)} / {len(lines)}", flush=True)
 
 
 if __name__ == "__main__":
