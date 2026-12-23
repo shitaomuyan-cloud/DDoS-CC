@@ -123,6 +123,10 @@ label{display:block;font-size:10px;letter-spacing:1.7px;color:var(--dim2);margin
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .m:hover{border-color:var(--line2);color:var(--text);transform:translateY(-1px)}
 .m.on{border-color:rgba(47,251,158,.5);color:var(--green);background:rgba(47,251,158,.1);box-shadow:0 0 16px rgba(47,251,158,.14)}
+.mtools,.ptools{display:flex;gap:7px;margin-top:10px}
+.mini{font-family:inherit;font-size:10.5px;font-weight:600;letter-spacing:.4px;padding:6px 11px;border-radius:8px;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim);cursor:pointer;transition:.15s}
+.mini:hover{border-color:var(--line2);color:var(--cyan)}
 .mdesc{margin-top:11px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.02);border:1px dashed var(--line);
   font-size:10.5px;line-height:1.6;color:var(--dim);min-height:36px}
 .mdesc:empty{display:none}
@@ -180,17 +184,17 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
     <div class="logo">D+C</div>
     <div class="brand">
       <h1>DDoS+CC</h1>
-      <p>CONTROL PANEL</p>
+      <p>攻击控制台</p>
     </div>
     <span class="spacer"></span>
     <span class="pill" id="termHost">—</span>
-    <span class="state-pill" id="stateBadge"><i></i><span id="stateTxt">IDLE</span></span>
+    <span class="state-pill" id="stateBadge"><i></i><span id="stateTxt">空闲</span></span>
   </div>
 
   <div class="grid">
     <div class="col">
       <div class="card">
-        <div class="hd"><span class="dot"></span><h2>目标 Target</h2><span class="meta" id="scanMeta">—</span></div>
+        <div class="hd"><span class="dot"></span><h2>目标</h2><span class="meta" id="scanMeta">—</span></div>
         <div class="bd">
           <label>IP / 域名</label>
           <div class="trow">
@@ -204,7 +208,7 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
       </div>
 
       <div class="card">
-        <div class="hd"><span class="dot"></span><h2>攻击方式 Method</h2><span class="meta" id="mCount">未选</span></div>
+        <div class="hd"><span class="dot"></span><h2>攻击方式</h2><span class="meta" id="mCount">未选</span></div>
         <div class="bd">
           <div class="tabs" id="tabs">
             <div class="tab on" data-tab="REC"><span class="star">✦</span>推荐</div>
@@ -213,14 +217,22 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
             <div class="tab" data-tab="CC">CC 攻击</div>
           </div>
           <div class="mlist" id="mlist"></div>
+          <div class="mtools">
+            <button class="mini" id="btnAllMethods" onclick="toggleAllMethods()">全选本页</button>
+            <button class="mini" id="btnClearMethods" onclick="clearMethods()">清空</button>
+          </div>
           <div class="mdesc" id="mdesc"></div>
         </div>
       </div>
 
       <div class="card">
-        <div class="hd"><span class="dot"></span><h2>开放端口 Ports</h2><span class="meta" id="portCount">0 个</span></div>
+        <div class="hd"><span class="dot"></span><h2>开放端口</h2><span class="meta" id="portCount">0 个</span></div>
         <div class="bd">
           <div class="ports" id="portsBox"><div class="empty">尚未扫描</div></div>
+          <div class="ptools">
+            <button class="mini" onclick="allPorts()">端口全选</button>
+            <button class="mini" onclick="clearPorts()">清空</button>
+          </div>
           <div class="hint">点击端口加入 / 移出攻击 · <b>青点</b> = 已识别真实服务</div>
         </div>
       </div>
@@ -228,11 +240,11 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
 
     <div class="col">
       <div class="card">
-        <div class="hd"><span class="dot"></span><h2>控制台 Console</h2></div>
+        <div class="hd"><span class="dot"></span><h2>控制台</h2></div>
         <div class="bd">
           <div class="state">
             <span class="led" id="led"></span>
-            <span class="big" id="big">IDLE</span>
+            <span class="big" id="big">空闲</span>
           </div>
           <div class="stats">
             <div class="stat"><div class="k">UPTIME</div><div class="v" id="uptime">0s</div></div>
@@ -248,7 +260,7 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
       </div>
 
       <div class="card">
-        <div class="hd"><span class="dot"></span><h2>目标态势 Map</h2><span class="meta" id="geoMeta">—</span></div>
+        <div class="hd"><span class="dot"></span><h2>目标态势</h2><span class="meta" id="geoMeta">—</span></div>
         <div class="bd">
           <canvas id="mapcv"></canvas>
           <div class="kv"><span>状态</span><b id="vitalTxt">—</b></div>
@@ -259,12 +271,12 @@ pre{margin:0;padding:12px 13px;border-radius:12px;border:1px solid var(--line);b
       </div>
 
       <div class="card">
-        <div class="hd"><span class="dot"></span><h2>服务探测 Probe</h2></div>
+        <div class="hd"><span class="dot"></span><h2>服务探测</h2></div>
         <div class="bd"><div class="plist" id="probes"><div class="pempty">点击「探测」查看开放服务指纹</div></div></div>
       </div>
 
       <div class="card">
-        <div class="hd"><span class="dot"></span><h2>回显 Log</h2></div>
+        <div class="hd"><span class="dot"></span><h2>回显日志</h2></div>
         <div class="bd"><pre id="msg">ready.</pre></div>
       </div>
     </div>
@@ -353,11 +365,11 @@ function renderMethods(){
     : TAB === 'CC' ? METHODS.filter(m => m.cat === 'cc')
     : METHODS.filter(m => m.cat !== 'cc' && m.layer === TAB);
   $('mlist').innerHTML = list.length ? list.map(m =>
-    `<div class="m ${SEL.has(m.id)?'on':''}" data-id="${m.id}" title="${esc(m.desc)}" onclick="toggleMethod('${m.id}')">${esc(m.short || m.name)}</div>`).join('')
+    `<div class="m ${SEL.has(m.id)?'on':''}" data-id="${m.id}" title="${esc(m.desc)}" onclick="toggleMethod('${m.id}')">${esc(m.cn || m.name)}</div>`).join('')
     : '<div class="empty">扫描后按目标端口自动推荐</div>';
   const sel = [...SEL].map(id => METHODS.find(m => m.id === id)).filter(Boolean);
   $('mCount').textContent = sel.length ? '已选 ' + sel.length + ' 种' : '未选';
-  if (sel.length) $('mdesc').innerHTML = sel.map(m => `<b>${esc(m.name)}</b> — ${esc(m.desc)}`).join('<br>');
+  if (sel.length) $('mdesc').innerHTML = sel.map(m => `<b>${esc(m.cn || m.name)}</b> — ${esc(m.desc)}`).join('<br>');
   else if (TAB === 'REC' && REC_WHY) $('mdesc').innerHTML = `<div class="rec-note"><b>自动识别推荐</b> · ${esc(REC_WHY)}</div>`;
   else $('mdesc').innerHTML = '';
 }
@@ -391,6 +403,35 @@ function togglePort(p){
   ATK = ATK.includes(p) ? ATK.filter(x => x !== p) : [...ATK, p].sort((a,b) => a-b);
   renderPorts();
   post('/api/ports', {ports:ATK.join(',')});
+}
+function allPorts(){
+  ATK = [...SCAN];
+  renderPorts();
+  post('/api/ports', {ports:ATK.join(',')});
+}
+function clearPorts(){
+  ATK = [];
+  renderPorts();
+  post('/api/ports', {ports:''});
+}
+function currentTabIds(){
+  const recIds = REC_LIST.length ? REC_LIST : REC;
+  const list = TAB === 'REC' ? METHODS.filter(m => recIds.includes(m.id))
+    : TAB === 'CC' ? METHODS.filter(m => m.cat === 'cc')
+    : METHODS.filter(m => m.cat !== 'cc' && m.layer === TAB);
+  return list.map(m => m.id);
+}
+function toggleAllMethods(){
+  const ids = currentTabIds();
+  const allOn = ids.length && ids.every(id => SEL.has(id));
+  ids.forEach(id => allOn ? SEL.delete(id) : SEL.add(id));
+  renderMethods();
+  post('/api/methods', {methods:[...SEL]});
+}
+function clearMethods(){
+  SEL.clear();
+  renderMethods();
+  post('/api/methods', {methods:[]});
 }
 
 /* ---------------- 扫描 ---------------- */
@@ -452,10 +493,10 @@ async function probe(){ log('probing…'); await api('/api/probe'); PROBED = tru
 function setRun(run){
   RUN = !!run;
   $('led').className = 'led' + (run ? ' run' : '');
-  $('big').textContent = run ? 'ATTACKING' : 'IDLE';
+  $('big').textContent = run ? '攻击中' : '空闲';
   $('big').className = 'big' + (run ? ' run' : '');
   $('stateBadge').className = 'state-pill' + (run ? ' run' : '');
-  $('stateTxt').textContent = run ? 'ATTACKING' : 'IDLE';
+  $('stateTxt').textContent = run ? '攻击中' : '空闲';
   $('btnStart').disabled = run; $('btnStop').disabled = !run;
 }
 function renderProbes(p){
@@ -522,19 +563,25 @@ function buildBase(){
 function drawAim(ctx, o, t, color, sec){
   const [x1,y1] = project(o.lon,o.lat), [x2,y2] = project(t.lon,t.lat);
   const L = Math.hypot(x2-x1,y2-y1) || 1;
-  const cpx = (x1+x2)/2 - (y2-y1)/L*L*.2, cpy = (y1+y2)/2 + (x2-x1)/L*L*.2;
-  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.shadowColor = color; ctx.shadowBlur = 9;
+  // 控制点在中点法线方向偏移，形成弧线
+  const cpx = (x1+x2)/2 - (y2-y1)/L*L*.18, cpy = (y1+y2)/2 + (x2-x1)/L*L*.18;
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.shadowColor = color; ctx.shadowBlur = 9;
   ctx.beginPath(); ctx.moveTo(x1,y1); ctx.quadraticCurveTo(cpx,cpy,x2,y2); ctx.stroke();
-  const a = .42, tx = x2-cpx, ty = y2-cpy, tl = Math.hypot(tx,ty) || 1;
-  const ux = tx/tl, uy = ty/tl, al = 11;
+
+  // 箭头：方向取「控制点 → 终点」的切线，确保箭头指向目标 t
+  const tx = x2-cpx, ty = y2-cpy, tl = Math.hypot(tx,ty) || 1;
+  const ux = tx/tl, uy = ty/tl, a = .42, al = 11;
   ctx.beginPath(); ctx.moveTo(x2,y2);
-  ctx.lineTo(x2-(ux*Math.cos(a)-uy*Math.sin(a))*al, y2-(uy*Math.cos(a)+ux*Math.sin(a))*al);
-  ctx.lineTo(x2-(ux*Math.cos(a)+uy*Math.sin(a))*al, y2-(uy*Math.cos(a)-ux*Math.sin(a))*al);
+  ctx.lineTo(x2 - (ux*Math.cos(a) - uy*Math.sin(a))*al, y2 - (uy*Math.cos(a) + ux*Math.sin(a))*al);
+  ctx.lineTo(x2 - (ux*Math.cos(a) + uy*Math.sin(a))*al, y2 - (uy*Math.cos(a) - ux*Math.sin(a))*al);
   ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+
+  // 流光点：沿 起点→控制点→终点 方向流动（0 → 1 即向目标走）
   for (let k = 0; k < 3; k++){
-    const f = (sec*.35 + k/3) % 1, q = 1-f;
+    const f = (sec*.5 + k/3) % 1, q = 1-f;
     const px = q*q*x1 + 2*q*f*cpx + f*f*x2, py = q*q*y1 + 2*q*f*cpy + f*f*y2;
-    ctx.globalAlpha = .85*(1-Math.abs(f-.5)*1.6);
+    ctx.globalAlpha = .9*(1-Math.abs(f-.5)*1.4);
     ctx.beginPath(); ctx.arc(px,py,2,0,7); ctx.fillStyle = '#fff'; ctx.fill();
   }
   ctx.restore();
@@ -601,8 +648,16 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => switchTab(t.dat
 initBg(); requestAnimationFrame(drawBg);
 loadMethods(); loadWorld(); setRun(false);
 refresh(); updateMap();
+
+/* 地图平滑动画：60fps 重绘，但只在攻击中或需要时 */
+let mapRaf = 0, lastMapT = 0;
+function mapLoop(ts){
+  if (RUN || (ts - lastMapT) > 250){ lastMapT = ts; drawMap(); }
+  mapRaf = requestAnimationFrame(mapLoop);
+}
+requestAnimationFrame(mapLoop);
+
 setInterval(refresh, 3000);
-setInterval(() => { if (RUN) drawMap(); }, 800);
 setInterval(updateMap, 6000);
 </script>
 </body>
