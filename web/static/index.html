@@ -669,17 +669,40 @@ function drawMap(){
       ctx.fill();
     }
     ctx.restore();
-    // 所有代理点都连线到目标：前 12 条亮色带箭头，其余细暗线，保证每个点都有线
+    // 所有代理点都画「曲线」到目标（带流动光点），不再用直线
     ctx.save();
+    const [tx0, ty0] = project(TARGET.lon, TARGET.lat);
     for (let i = 0; i < PROXYGEO.length; i++){
       const pg = PROXYGEO[i];
       if (pg.lat === undefined) continue;
-      if (i < 12) drawAim(ctx, pg, TARGET, 'rgba(255,176,32,.35)', t + i * .13, true);
-      else {
-        const [x1,y1] = project(pg.lon, pg.lat), [x2,y2] = project(TARGET.lon, TARGET.lat);
-        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
-        ctx.strokeStyle = pg.approx ? 'rgba(255,176,32,.10)' : 'rgba(255,176,32,.18)';
-        ctx.lineWidth = pg.approx ? .5 : .7; ctx.stroke();
+      const [x1, y1] = project(pg.lon, pg.lat);
+      const dx = tx0 - x1, dy = ty0 - y1, L = Math.hypot(dx, dy) || 1;
+      // 弧线控制点：中点沿法线偏移
+      const cpx = (x1 + tx0) / 2 - dy / L * L * .16, cpy = (y1 + ty0) / 2 + dx / L * L * .16;
+      const bright = i < 12 && !pg.approx;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cpx, cpy, tx0, ty0);
+      ctx.strokeStyle = bright ? 'rgba(255,176,32,.45)' : (pg.approx ? 'rgba(255,176,32,.07)' : 'rgba(255,176,32,.16)');
+      ctx.lineWidth = bright ? 1.1 : .6;
+      if (bright){ ctx.shadowColor = '#ffb020'; ctx.shadowBlur = 7; }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      // 流动光点（沿二次贝塞尔曲线走，从源点到目标）
+      if (bright){
+        for (let k = 0; k < 2; k++){
+          const f = ((t * .55 + k * .5 + i * .17) % 1), q = 1 - f;
+          const px = q * q * x1 + 2 * q * f * cpx + f * f * tx0;
+          const py = q * q * y1 + 2 * q * f * cpy + f * f * ty0;
+          ctx.beginPath(); ctx.arc(px, py, 2, 0, 7);
+          ctx.fillStyle = '#fff'; ctx.fill();
+        }
+      } else {
+        // 细线也给一颗很暗的流动光点，保持"在动"
+        const f = ((t * .35 + i * .09) % 1), q = 1 - f;
+        const px = q * q * x1 + 2 * q * f * cpx + f * f * tx0;
+        const py = q * q * y1 + 2 * q * f * cpy + f * f * ty0;
+        ctx.beginPath(); ctx.arc(px, py, 1.2, 0, 7);
+        ctx.fillStyle = pg.approx ? 'rgba(255,255,255,.10)' : 'rgba(255,255,255,.30)';
+        ctx.fill();
       }
     }
     ctx.restore();
