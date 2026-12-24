@@ -542,7 +542,7 @@ async function refresh(){
     window.__proxyCount = s.proxy_count || 0;
     $('proxyCount').textContent = (s.proxy_count != null ? s.proxy_count : '—') + ' 个';
     $('proxyMode').textContent = s.proxy_count > 0 ? '轮询 100%' : '池空·待抓取';
-    $('geoIp').textContent = s.scan_ip || '—';
+    $('geoIp').textContent = (PAGE_SCANNED && s.scan_ip) ? s.scan_ip : '—';
     if (!SCANNING && PAGE_SCANNED && s.scan_ports && s.scan_ports.length && s.scan_status === 'done'){
       const sig = s.scan_ports.join(',') + '|' + Object.keys(s.fingerprints || {}).length + '|' + (s.scan_ip || '');
       if (sig !== SIG){
